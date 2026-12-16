@@ -1,0 +1,207 @@
+/* ---------- Hero: the blank sheet ---------- */
+.hero,
+.heroCompact {
+  display: grid;
+  align-items: end;
+  min-height: 100svh;
+  padding-block: 140px var(--section);
+}
+.heroCompact {
+  min-height: auto;
+  padding-block: 160px 72px;
+}
+.kicker {
+  margin-bottom: 18px;
+}
+.heroTitle {
+  max-width: 11ch;
+}
+.tagline {
+  margin-top: 28px;
+  max-width: 34ch;
+  font-size: var(--t-lead);
+  color: var(--ink-2);
+}
+.hint {
+  margin-top: 56px;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.hint::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 48px;
+  margin-top: 12px;
+  background: var(--ink-3);
+  transform-origin: top;
+  animation: drip 2.4s var(--ease-out) infinite;
+}
+@keyframes drip {
+  0% { transform: scaleY(0); }
+  50% { transform: scaleY(1); }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* ---------- Intro: the plane carries this ---------- */
+.intro {
+  padding-block: var(--section);
+}
+.lead {
+  max-width: 26ch;
+  font-size: var(--t-h3);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Work: the stack of sheets ---------- */
+.work {
+  padding-block: var(--section);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 48px;
+}
+.note {
+  font-size: 18px;
+}
+.stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet {
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform var(--d-ui) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheet:hover {
+    transform: rotate(0deg) translateY(-6px);
+  }
+}
+.sheetLink {
+  display: grid;
+  gap: 14px;
+  height: 100%;
+  min-height: 300px;
+  padding: 24px;
+  color: var(--ink);
+  text-decoration: none;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 16px 16px;
+  box-shadow:
+    0 1px 1px rgba(23, 25, 31, 0.06),
+    0 10px 24px -12px rgba(23, 25, 31, 0.28);
+  grid-template-rows: auto auto 1fr auto;
+}
+.sheetTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.kind,
+.year {
+  font-variant-numeric: tabular-nums;
+}
+.sheetTitle {
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.sheetSummary {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.fold {
+  font-size: 22px;
+}
+
+/* ---------- About ---------- */
+.about {
+  padding-block: var(--section);
+}
+.aboutGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 32px 64px;
+}
+.aboutText {
+  display: grid;
+  gap: 18px;
+  max-width: 60ch;
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+@media (max-width: 800px) {
+  .aboutGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Contact: the unfolded letter ---------- */
+.contact {
+  padding-block: var(--section) calc(var(--section) * 1.2);
+}
+.letter {
+  position: relative;
+  display: grid;
+  gap: 28px;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: clamp(32px, 6vw, 72px);
+  background-color: var(--paper);
+  background-image:
+    /* the creases left by every fold */
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(23, 25, 31, 0.07) 50%, transparent calc(50% + 1px)),
+    linear-gradient(transparent calc(33.3% - 1px), rgba(23, 25, 31, 0.06) 33.3%, transparent calc(33.3% + 1px)),
+    linear-gradient(transparent calc(66.6% - 1px), rgba(23, 25, 31, 0.06) 66.6%, transparent calc(66.6% + 1px)),
+    linear-gradient(35deg, transparent calc(50% - 1px), rgba(23, 25, 31, 0.05) 50%, transparent calc(50% + 1px)),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 20px 20px, 20px 20px;
+  box-shadow:
+    0 1px 1px rgba(23, 25, 31, 0.06),
+    0 24px 48px -24px rgba(23, 25, 31, 0.35);
+}
+.letterTitle {
+  max-width: 18ch;
+}
+.mailLine {
+  font-size: var(--t-lead);
+  color: var(--ink-2);
+}
+.mail {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-lead);
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.sign {
+  justify-self: end;
+  font-size: 28px;
+}

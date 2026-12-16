@@ -1,0 +1,22 @@
+.track {
+  height: 600svh;
+  background: var(--desk);
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.label {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  font-size: 22px;
+  white-space: nowrap;
+}
