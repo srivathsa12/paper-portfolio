@@ -19,6 +19,7 @@ function useLocalTime() {
         hour12: false,
         timeZone: site.timeZone,
       }).format(new Date());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTime(format());
     const id = setInterval(() => setTime(format()), 20_000);
     return () => clearInterval(id);

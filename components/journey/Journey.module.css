@@ -1,0 +1,52 @@
+/* The hero: a tall scroll track with a sticky stage inside it */
+.track {
+  position: relative;
+  height: 380svh;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding-inline: var(--gutter);
+  visibility: hidden; /* GSAP fades it in */
+  pointer-events: none;
+}
+.introText {
+  width: 100%;
+  max-width: var(--wrap);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  font-size: var(--t-h2);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+@media (min-width: 900px) {
+  .introText {
+    padding-right: 22%;
+  }
+}
+
+/* The whole home page sits on a desk; the paper lies on it */
+.desk {
+  background: var(--desk);
+}

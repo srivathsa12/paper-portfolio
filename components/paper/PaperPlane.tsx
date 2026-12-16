@@ -7,44 +7,96 @@
 //   0.80 – 1.00  the plane turns and flies away
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { PLANE, SHEET_W, SHEET_H, planFolds, foldPaper } from "@/lib/fold";
 
 const COLS = 140; // grid detail across the sheet
 const ROWS = 198; // grid detail down the sheet
 
-// Draws graph paper onto a canvas and returns it as a texture.
-function makeGraphPaper() {
-  const w = 1024;
-  const h = Math.round(w * (SHEET_H / SHEET_W));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+// What can be printed on the sheet. Leave it out for a blank sheet.
+export type Print = { role: string; name: string; tagline: string; hint: string };
+
+// Draws graph paper onto a canvas. With `print`, it also writes your name on it,
+// so the name folds with the paper.
+function drawGraphPaper(canvas: HTMLCanvasElement, print?: Print) {
+  const w = canvas.width;
+  const h = canvas.height;
   const g = canvas.getContext("2d")!;
 
   g.fillStyle = "#f8f6f0";
   g.fillRect(0, 0, w, h);
 
-  // faint paper fibres
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = `rgba(120,110,90,${Math.random() * 0.035})`;
-    g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1);
+  // faint paper fibres (same pattern every time, so redraws match)
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 14000; i++) {
+    g.fillStyle = `rgba(120,110,90,${rand() * 0.035})`;
+    g.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 1);
   }
 
   const step = w / 40; // 40 small squares across
   for (let i = 0, x = 0; x <= w; i++, x += step) {
     g.fillStyle = i % 5 === 0 ? "rgba(64,110,170,0.34)" : "rgba(64,110,170,0.17)";
-    g.fillRect(Math.round(x), 0, i % 5 === 0 ? 2 : 1, h);
+    g.fillRect(Math.round(x), 0, i % 5 === 0 ? 3 : 1.5, h);
   }
   for (let i = 0, y = 0; y <= h; i++, y += step) {
     g.fillStyle = i % 5 === 0 ? "rgba(64,110,170,0.34)" : "rgba(64,110,170,0.17)";
-    g.fillRect(0, Math.round(y), w, i % 5 === 0 ? 2 : 1);
+    g.fillRect(0, Math.round(y), w, i % 5 === 0 ? 3 : 1.5);
   }
 
+  if (!print) return;
+
+  // Use the same fonts as the page.
+  const css = getComputedStyle(document.body);
+  const sans = css.getPropertyValue("--font-geist-sans").trim() || "system-ui";
+  const pen = css.getPropertyValue("--font-caveat").trim() || "cursive";
+  const left = step * 5;
+
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#1f45c4";
+  g.font = `500 ${step * 2.2}px ${pen}`;
+  g.fillText(print.role, left, step * 15.4);
+
+  g.fillStyle = "#17191f";
+  g.font = `500 ${step * 6.2}px ${sans}`;
+  const words = print.name.split(" ");
+  words.forEach((word, i) => {
+    g.save();
+    g.translate(left - step * 0.3, step * (21 + i * 5.6));
+    // tight letter spacing, like the headings on the site
+    let x = 0;
+    for (const ch of word) {
+      g.fillText(ch, x, 0);
+      x += g.measureText(ch).width - step * 0.34;
+    }
+    g.restore();
+  });
+
+  g.fillStyle = "#4a4d57";
+  g.font = `400 ${step * 1.7}px ${sans}`;
+  g.fillText(print.tagline, left, step * (21 + words.length * 5.6 + 1.6));
+
+  g.fillStyle = "#1f45c4";
+  g.font = `500 ${step * 1.9}px ${pen}`;
+  g.fillText(print.hint, left, h - step * 5);
+}
+
+function makeTexture(print?: Print) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = Math.round(1536 * (SHEET_H / SHEET_W));
+  drawGraphPaper(canvas, print);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  // redraw once the web fonts have loaded, so the name uses the right font
+  if (print && document.fonts) {
+    document.fonts.ready.then(() => {
+      drawGraphPaper(canvas, print);
+      tex.needsUpdate = true;
+    });
+  }
   return tex;
 }
 
@@ -62,24 +114,38 @@ const FLY_POSE = new THREE.Quaternion().setFromRotationMatrix(
 const START_POSE = new THREE.Quaternion();
 const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0.45, 0.1));
 
-export default function PaperPlane({ progress }: { progress: RefObject<number> }) {
+// Makes the grid of points, works out the folds, and draws both sides of the paper.
+function buildSheet(print?: Print) {
+  const geometry = new THREE.PlaneGeometry(SHEET_W, SHEET_H, COLS, ROWS);
+  const pos = geometry.attributes.position.array as Float32Array;
+  const count = pos.length / 3;
+  const flatXY = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    flatXY[i * 2] = pos[i * 3];
+    flatXY[i * 2 + 1] = pos[i * 3 + 1];
+  }
+  const moves = planFolds(PLANE, flatXY);
+  return { geometry, flatXY, moves, front: makeTexture(print), back: makeTexture() };
+}
+
+export default function PaperPlane({
+  progress,
+  print,
+}: {
+  progress: RefObject<number>;
+  print?: Print;
+}) {
   const group = useRef<THREE.Group>(null);
   const smooth = useRef(0);
 
-  const { geometry, flatXY, moves, texture } = useMemo(() => {
-    const geometry = new THREE.PlaneGeometry(SHEET_W, SHEET_H, COLS, ROWS);
-    const pos = geometry.attributes.position.array as Float32Array;
-    const count = pos.length / 3;
-    const flatXY = new Float32Array(count * 2);
-    for (let i = 0; i < count; i++) {
-      flatXY[i * 2] = pos[i * 3];
-      flatXY[i * 2 + 1] = pos[i * 3 + 1];
-    }
-    const moves = planFolds(PLANE, flatXY);
-    return { geometry, flatXY, moves, texture: makeGraphPaper() };
-  }, []);
+  // Build the sheet once. Both sides share one geometry, reached through `mesh`.
+  const [sheet] = useState(() => buildSheet(print));
+  const mesh = useRef<THREE.Mesh>(null);
 
   useFrame((state, delta) => {
+    const geometry = mesh.current?.geometry;
+    if (!geometry) return;
+    const { flatXY, moves } = sheet;
     // Follow the scroll smoothly instead of jumping.
     const target = progress.current ?? 0;
     smooth.current = THREE.MathUtils.damp(smooth.current, target, 6, delta);
@@ -111,8 +177,12 @@ export default function PaperPlane({ progress }: { progress: RefObject<number> }
 
   return (
     <group ref={group}>
-      <mesh geometry={geometry}>
-        <meshStandardMaterial map={texture} side={THREE.DoubleSide} roughness={0.92} metalness={0} />
+      {/* front of the sheet (with your name) and back of the sheet (plain) */}
+      <mesh ref={mesh} geometry={sheet.geometry}>
+        <meshStandardMaterial map={sheet.front} side={THREE.FrontSide} roughness={0.92} metalness={0} />
+      </mesh>
+      <mesh geometry={sheet.geometry}>
+        <meshStandardMaterial map={sheet.back} side={THREE.BackSide} roughness={0.92} metalness={0} />
       </mesh>
     </group>
   );

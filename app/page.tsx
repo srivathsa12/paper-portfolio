@@ -1,17 +1,24 @@
 // Home: the folding journey.
-// Today these are the plain scenes; the 3D paper that folds through them
-// is added on top in the next step (see components/paper later).
+// 1. Your name on a sheet of graph paper, which folds into a plane and flies off
+// 2. The stack of project sheets
+// 3. About
+// 4. The letter that unfolds (contact)
 
-import { Hero, Intro, Work, About, Letter } from "@/components/Sections";
+import { Work, About, Letter } from "@/components/Sections";
+import JourneyHero from "@/components/journey/JourneyHero";
+import SmoothScroll from "@/components/journey/SmoothScroll";
+import Reveals from "@/components/journey/Reveals";
+import s from "@/components/journey/Journey.module.css";
 
 export default function Home() {
   return (
-    <>
-      <Hero />
-      <Intro />
+    <div className={s.desk}>
+      <SmoothScroll />
+      <JourneyHero />
       <Work />
       <About />
       <Letter />
-    </>
+      <Reveals />
+    </div>
   );
 }
