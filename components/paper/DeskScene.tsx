@@ -7,22 +7,28 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
+import { IdCard, PaperStack, PenLink } from "./DeskObjects";
+import type { Daytime } from "@/lib/daytime";
 
-const NIGHT = "#17161a";
+// Two looks for the same desk. The home page picks one from the time in Bengaluru.
+const LOOKS = {
+  night: { sky: "#17161a", desk: "#26242a", fleck: 0.035, hemi: 0.32, lamp: 3.3, lampColor: "#fff8ef", shadow: 0.72 },
+  day: { sky: "#e4ded2", desk: "#d6c8ae", fleck: 0.07, hemi: 1.15, lamp: 2.0, lampColor: "#fffaf0", shadow: 0.42 },
+};
 
 // A dark desk surface with a fine, almost invisible grain.
-function makeDeskTexture() {
+function makeDeskTexture(base: string, fleck: number) {
   const size = 512;
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#26242a";
+  g.fillStyle = base;
   g.fillRect(0, 0, size, size);
   let seed = 3;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 26000; i++) {
     const v = rand();
-    g.fillStyle = v > 0.5 ? `rgba(255,250,240,${rand() * 0.035})` : `rgba(0,0,0,${rand() * 0.08})`;
+    g.fillStyle = v > 0.5 ? `rgba(255,250,240,${rand() * fleck})` : `rgba(0,0,0,${rand() * 0.08})`;
     g.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -66,7 +72,7 @@ function Pen() {
   const white = <meshStandardMaterial color="#f2f1ec" roughness={0.35} />;
   const blue = <meshStandardMaterial color="#2445db" roughness={0.4} />;
   return (
-    <group position={[1.62, 0.052, 0.95]} rotation={[0, 0.78, 0]}>
+    <group>
       {/* everything is built along the x axis, lying on the desk */}
       <group rotation={[0, 0, Math.PI / 2]}>
         <mesh castShadow position={[0, 0, 0]}>
@@ -120,8 +126,17 @@ function CameraRig() {
   return null;
 }
 
-export default function DeskScene({ progress, print }: { progress: RefObject<number>; print: Print }) {
-  const [desk] = useState(makeDeskTexture);
+export default function DeskScene({
+  progress,
+  print,
+  time = "night",
+}: {
+  progress: RefObject<number>;
+  print: Print;
+  time?: Daytime;
+}) {
+  const look = LOOKS[time];
+  const [desk] = useState(() => makeDeskTexture(look.desk, look.fleck));
   const [lampTarget] = useState(() => {
     const o = new THREE.Object3D();
     o.position.set(-0.2, 0, 0.2);
@@ -130,12 +145,12 @@ export default function DeskScene({ progress, print }: { progress: RefObject<num
 
   return (
     <>
-      <color attach="background" args={[NIGHT]} />
-      <fog attach="fog" args={[NIGHT, 7, 13]} />
+      <color attach="background" args={[look.sky]} />
+      <fog attach="fog" args={[look.sky, 7, 13]} />
       <CameraRig />
 
       {/* soft fill so shadows are never pure black */}
-      <hemisphereLight args={["#f3f0ff", "#0d0c10", 0.32]} />
+      <hemisphereLight args={["#f3f0ff", "#0d0c10", look.hemi]} />
 
       {/* the desk lamp, up and to the left */}
       <primitive object={lampTarget} />
@@ -145,14 +160,14 @@ export default function DeskScene({ progress, print }: { progress: RefObject<num
         angle={0.5}
         penumbra={1}
         decay={0}
-        intensity={3.3}
-        color="#fff8ef"
+        intensity={look.lamp}
+        color={look.lampColor}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
         shadow-radius={10}
         shadow-blurSamples={16}
-        shadow-intensity={0.72}
+        shadow-intensity={look.shadow}
         shadow-camera-near={2}
         shadow-camera-far={14}
       />
@@ -164,7 +179,11 @@ export default function DeskScene({ progress, print }: { progress: RefObject<num
       </mesh>
 
       <SoftShadow progress={progress} />
-      <Pen />
+      <PenLink progress={progress}>
+        <Pen />
+      </PenLink>
+      <IdCard progress={progress} />
+      <PaperStack progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />
     </>
   );

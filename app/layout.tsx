@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Header from "@/components/Header";
+import Frame from "@/components/Frame";
+import Footer from "@/components/Footer";
+import SheetCover from "@/components/SheetCover";
+import Creases from "@/components/Creases";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -33,8 +37,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <Frame />
         <Header />
         <main id="main">{children}</main>
+        <Footer />
+        <SheetCover />
+        <Creases />
       </body>
     </html>
   );

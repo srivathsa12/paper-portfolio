@@ -1,0 +1,116 @@
+"use client";
+
+// The Work section.
+// Left: the project names, set big. Right: a stack of graph-paper sheets.
+// Point at a name (or scroll past it) and that project's sheet is laid on top
+// of the stack, with a blue-pen drawing, one short line and a link.
+// On phones every project is shown as its own sheet instead.
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { projects } from "@/content/projects";
+import ProjectArt from "./ProjectArt";
+import ScreenReveal from "./ScreenReveal";
+import { openSheet } from "./SheetCover";
+import s from "./WorkStack.module.css";
+
+export default function WorkStack() {
+  const [active, setActive] = useState(0);
+  const list = useRef<HTMLOListElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  const pointing = useRef(false); // true while the mouse is over the list
+  const router = useRouter();
+
+  // Open a project: the top sheet grows to fill the screen, then the page loads.
+  const open = (slug: string, e?: React.MouseEvent) => {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return; // new-tab clicks work as normal
+    const href = `/work/${slug}`;
+    const from = top.current;
+    if (!from || from.offsetParent === null) return; // phones: plain link
+    e?.preventDefault();
+    openSheet(from, () => router.push(href));
+  };
+
+  // While scrolling, the name nearest the middle of the screen becomes active.
+  useEffect(() => {
+    const rows = list.current?.querySelectorAll<HTMLElement>("[data-row]");
+    if (!rows) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          // the mouse wins: scrolling only changes the sheet when you're not pointing at a name
+          if (e.isIntersecting && !pointing.current) setActive(Number((e.target as HTMLElement).dataset.row));
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    rows.forEach((r) => watch.observe(r));
+    return () => watch.disconnect();
+  }, []);
+
+  // Lay the new sheet down on the stack.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!top.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.fromTo(
+      top.current,
+      { y: -46, x: 18, rotation: -4.5, autoAlpha: 0 },
+      { y: 0, x: 0, rotation: 0, autoAlpha: 1, duration: 0.55, ease: "power3.out", overwrite: true },
+    );
+  }, [active]);
+
+  const p = projects[active];
+
+  return (
+    <div className={s.work}>
+      <ol
+        ref={list}
+        className={s.list}
+        onMouseEnter={() => (pointing.current = true)}
+        onMouseLeave={() => (pointing.current = false)}
+      >
+        {projects.map((item, i) => (
+          <li key={item.slug} data-row={i} className={s.row} data-active={i === active || undefined}>
+            <Link
+              href={`/work/${item.slug}`}
+              className={s.link}
+              onMouseEnter={() => setActive(i)}
+              onFocus={() => setActive(i)}
+              onClick={(e) => open(item.slug, e)}
+            >
+              <span className={s.title}>{item.title}</span>
+              <span className={s.kind}>{item.kind}</span>
+            </Link>
+            {/* on phones the drawing sits under the name */}
+            <div className={s.mobileSheet} aria-hidden="true">
+              <ProjectArt slug={item.slug} className={s.art} />
+              <p className={s.short}>{item.short}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className={s.stackWrap} aria-hidden="true">
+        <div className={s.stack}>
+          <div className={`${s.sheet} ${s.under2}`} />
+          <div className={`${s.sheet} ${s.under1}`} />
+          <div ref={top} key={p.slug} className={`${s.sheet} ${s.top}`} onClick={(e) => open(p.slug, e)}>
+            <p className={s.sheetKind}>
+              {p.kind}, {p.year}
+            </p>
+            <ScreenReveal key={p.slug} slug={p.slug} title={p.title} className={s.art} />
+            <p className={s.sheetTitle}>{p.title}</p>
+            <p className={s.short}>{p.short}</p>
+            <p className={`pen ${s.open}`}>click the sheet to open it</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,166 @@
+/* Two columns: names on the left, the paper stack on the right */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+
+/* ---------- the list of names ---------- */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  border-bottom: 1px solid var(--rule);
+}
+.link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(18px, 2.2vw, 28px) 0;
+  color: #8e9097;
+  text-decoration: none;
+  transition: color var(--d-ui) var(--ease-out);
+}
+.title {
+  position: relative;
+  font-size: clamp(28px, 0.8rem + 2.1vw, 48px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  transition: transform var(--d-ui) var(--ease-out);
+}
+/* a blue pen tick appears beside the active name */
+.title::before {
+  content: "";
+  position: absolute;
+  left: -0.62em;
+  top: 50%;
+  width: 0.36em;
+  height: 0.08em;
+  border-radius: 99px;
+  background: var(--pen);
+  transform: translateY(-50%) scaleX(0);
+  transform-origin: left;
+  transition: transform var(--d-ui) var(--ease-out);
+}
+.kind {
+  flex: none;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.row[data-active] .link {
+  color: var(--ink);
+}
+.row[data-active] .title {
+  transform: translateX(0.5em);
+}
+.row[data-active] .title::before {
+  transform: translateY(-50%) scaleX(1);
+}
+
+/* ---------- the stack of sheets ---------- */
+.stackWrap {
+  position: sticky;
+  top: max(96px, calc(50svh - 290px));
+}
+.stack {
+  position: relative;
+  aspect-ratio: 210 / 260;
+  max-width: 460px;
+  margin-left: auto;
+}
+.sheet {
+  position: absolute;
+  inset: 0;
+  background-color: var(--paper-hi);
+  background-image:
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow:
+    0 1px 1px rgba(18, 19, 23, 0.06),
+    0 2px 6px rgba(18, 19, 23, 0.05),
+    0 18px 40px -22px rgba(18, 19, 23, 0.35);
+}
+.under2 {
+  transform: rotate(3.2deg) translate(10px, 6px);
+}
+.under1 {
+  transform: rotate(-1.8deg) translate(-6px, 4px);
+}
+.top {
+  cursor: pointer;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto;
+  gap: 10px;
+  padding: clamp(22px, 2.6vw, 34px);
+}
+.sheetKind {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.art {
+  width: 100%;
+  height: auto;
+  align-self: center;
+}
+.sheetTitle {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.short {
+  max-width: 34ch;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.open {
+  margin-top: 6px;
+  font-size: 22px;
+}
+
+/* ---------- phones and narrow screens ---------- */
+.mobileSheet {
+  display: none;
+}
+@media (max-width: 860px) {
+  .work {
+    grid-template-columns: 1fr;
+  }
+  .stackWrap {
+    display: none;
+  }
+  .row[data-active] .title {
+    transform: none;
+  }
+  .title::before {
+    display: none;
+  }
+  .link {
+    color: var(--ink);
+  }
+  .mobileSheet {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding: 18px;
+    background-color: var(--paper-hi);
+    background-image:
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+    background-size: 16px 16px;
+    box-shadow: 0 12px 28px -20px rgba(18, 19, 23, 0.4);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: var(--ink);
+  }
+}

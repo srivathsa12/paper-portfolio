@@ -1,9 +1,11 @@
-// One page per project. The words come from content/projects.ts.
+// One page per project. The words come from content/projects.ts,
+// the drawing from components/ProjectArt.tsx.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { projects, getProject } from "@/content/projects";
+import ScreenReveal from "@/components/ScreenReveal";
 import s from "./project.module.css";
 
 export function generateStaticParams() {
@@ -29,33 +31,44 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
     <article className={s.page}>
       <div className="wrap">
         <Link href="/#work" className={`pen-link ${s.back}`}>
-          ← Back to the stack
+          Back to all work
         </Link>
 
         <header className={s.head}>
-          <p className={s.meta}>
-            {project.kind} · {project.year}
-            <span className={`pen ${s.fold}`}>folded into a {project.fold}</span>
-          </p>
-          <h1 className={s.title}>{project.title}</h1>
-          <p className={s.summary}>{project.summary}</p>
-          <p className={s.actions}>
-            {project.live && (
-              <a className={s.primary} href={project.live} target="_blank" rel="noreferrer">
-                Open it live ↗
-              </a>
-            )}
-            {project.repo && (
-              <a className={s.secondary} href={project.repo} target="_blank" rel="noreferrer">
-                View the code ↗
-              </a>
-            )}
-          </p>
+          <div className={s.intro}>
+            <p className={s.meta}>
+              {project.kind}, {project.year}
+            </p>
+            <h1 className={s.title}>{project.title}</h1>
+            <p className={s.summary}>{project.summary}</p>
+            <p className={s.actions}>
+              {project.live && (
+                <a className={s.primary} href={project.live} target="_blank" rel="noreferrer">
+                  Open it live
+                </a>
+              )}
+              {project.repo && (
+                <a
+                  className={project.live ? s.secondary : s.primary}
+                  href={project.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Read the code on GitHub
+                </a>
+              )}
+            </p>
+          </div>
+          <div className={s.sheet}>
+            <ScreenReveal slug={project.slug} title={project.title} className={s.art} priority />
+          </div>
         </header>
 
         <div className={s.body}>
           <section aria-labelledby="what">
-            <h2 id="what" className={s.h}>What it does</h2>
+            <h2 id="what" className={s.h}>
+              What it does
+            </h2>
             <ul className={s.list}>
               {project.details.map((d) => (
                 <li key={d}>{d}</li>
@@ -63,7 +76,9 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
             </ul>
           </section>
           <section aria-labelledby="tools">
-            <h2 id="tools" className={s.h}>Made with</h2>
+            <h2 id="tools" className={s.h}>
+              Made with
+            </h2>
             <ul className={s.tools}>
               {project.tools.map((t) => (
                 <li key={t}>{t}</li>
@@ -73,8 +88,8 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
         </div>
 
         <Link href={`/work/${next.slug}`} className={s.next}>
-          <span className={s.nextLabel}>Next sheet</span>
-          <span className={s.nextTitle}>{next.title} →</span>
+          <span className="pen">next sheet</span>
+          <span className={s.nextTitle}>{next.title}</span>
         </Link>
       </div>
     </article>

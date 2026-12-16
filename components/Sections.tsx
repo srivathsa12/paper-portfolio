@@ -2,9 +2,11 @@
 // The folding 3D paper is drawn on top of these later; if 3D ever fails,
 // these sections still show everything.
 
-import Link from "next/link";
 import { site } from "@/content/site";
 import { projects } from "@/content/projects";
+import Image from "next/image";
+import WorkStack from "./WorkStack";
+import AboutFlight from "./AboutFlight";
 import s from "./Sections.module.css";
 
 export function Hero({ compact = false }: { compact?: boolean }) {
@@ -50,21 +52,7 @@ export function Work() {
             <span className="pen">{projects.length} sheets, newest on top</span>
           </p>
         </div>
-        <ol className={s.stack}>
-          {projects.map((p, i) => (
-            <li key={p.slug} className={s.sheet} style={{ "--tilt": `${(i % 2 ? 1 : -1) * (0.4 + (i % 3) * 0.3)}deg` } as React.CSSProperties}>
-              <Link href={`/work/${p.slug}`} className={s.sheetLink} data-sheet>
-                <span className={s.sheetTop}>
-                  <span className={s.kind}>{p.kind}</span>
-                  <span className={s.year}>{p.year}</span>
-                </span>
-                <span className={s.sheetTitle}>{p.title}</span>
-                <span className={s.sheetSummary}>{p.summary}</span>
-                <span className={`pen ${s.fold}`}>folds into a {p.fold}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <WorkStack />
       </div>
     </section>
   );
@@ -74,15 +62,42 @@ export function About() {
   return (
     <section id="about" className={s.about} aria-labelledby="about-title" data-scene="crane">
       <div className={`wrap ${s.aboutGrid}`}>
-        <h2 id="about-title" data-reveal>
-          About
-        </h2>
-        <div className={s.aboutText}>
+        <div className={s.aboutSide}>
+          <h2 id="about-title" data-reveal>
+            About
+          </h2>
           {site.about.map((line) => (
-            <p key={line} data-reveal>
+            <p key={line} className={s.aboutLead} data-reveal>
               {line}
             </p>
           ))}
+          <figure className={s.polaroid} data-reveal>
+            <Image src="/me/about-photo.webp" alt={`${site.name}, sitting in the college common room`} width={480} height={600} sizes="260px" />
+            <figcaption className="pen">college, 2026</figcaption>
+          </figure>
+        </div>
+
+        <div className={s.aboutMain}>
+          <AboutFlight>
+            <ol className={s.flight}>
+              {site.milestones.map((m) => (
+                <li key={m.title} className={s.stop} data-stop>
+                  <p className={s.when}>{m.when}</p>
+                  <h3 className={s.stopTitle}>{m.title}</h3>
+                  <p className={s.stopText}>{m.text}</p>
+                </li>
+              ))}
+            </ol>
+          </AboutFlight>
+
+          <div className={s.learning} data-reveal>
+            <h3 className={s.learningTitle}>What I&rsquo;m learning now</h3>
+            <ul className={s.learnList}>
+              {site.learning.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

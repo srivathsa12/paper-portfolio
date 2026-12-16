@@ -1,0 +1,275 @@
+"use client";
+
+// The things lying on the desk around the sheet are the menu:
+//   the ID card    → About
+//   the paper stack → Work
+//   the pen         → Contact
+// Point at one and it lifts off the desk with a handwritten label; click it
+// to go there. The header has the same links for keyboards and screen readers.
+
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
+import * as THREE from "three";
+import { fonts, fontsReady } from "./paperTexture";
+import { scrollToId } from "@/lib/scrollTo";
+import { site } from "@/content/site";
+
+const PEN_BLUE = "#2445db";
+
+// One handwritten label, a normal HTML element that sits over the canvas
+// (set by the hero). The pointed-at object moves it to itself every frame.
+let labelEl: HTMLElement | null = null;
+export function setDeskLabel(el: HTMLElement | null) {
+  labelEl = el;
+}
+const tmp = new THREE.Vector3();
+
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// ---------- the ID card ----------
+const CARD_W = 640;
+const CARD_H = 1000;
+
+function drawCard(g: CanvasRenderingContext2D, photo?: HTMLImageElement) {
+  const { sans, pen } = fonts();
+  g.clearRect(0, 0, CARD_W, CARD_H);
+  roundRect(g, 0, 0, CARD_W, CARD_H, 44);
+  g.fillStyle = "#fbfaf6";
+  g.fill();
+  g.save();
+  g.clip();
+  // blue band with the lanyard slot
+  g.fillStyle = PEN_BLUE;
+  g.fillRect(0, 0, CARD_W, 190);
+  g.fillStyle = "#fbfaf6";
+  roundRect(g, CARD_W / 2 - 70, 40, 140, 26, 13);
+  g.fill();
+  g.font = `600 34px ${sans}`;
+  g.textAlign = "center";
+  g.fillText("Newton School of Technology", CARD_W / 2, 140);
+  // photo
+  const px = 150;
+  const py = 240;
+  const pw = 340;
+  const ph = 425;
+  g.fillStyle = "#e6e1d6";
+  g.fillRect(px, py, pw, ph);
+  if (photo) g.drawImage(photo, px, py, pw, ph);
+  g.strokeStyle = "rgba(18,19,23,.15)";
+  g.lineWidth = 3;
+  g.strokeRect(px, py, pw, ph);
+  // name and details
+  g.fillStyle = "#121317";
+  g.font = `640 62px ${sans}`;
+  g.fillText(site.name, CARD_W / 2, 750);
+  g.fillStyle = "#45474f";
+  g.font = `450 34px ${sans}`;
+  g.fillText("B.Tech CS, AI & ML", CARD_W / 2, 806);
+  g.fillText("Class of 2030", CARD_W / 2, 852);
+  // a pen signature
+  g.fillStyle = PEN_BLUE;
+  g.font = `400 56px ${pen}`;
+  g.fillText("Srivathsa", CARD_W / 2, 940);
+  g.restore();
+}
+
+function makeCardTexture() {
+  const c = document.createElement("canvas");
+  c.width = CARD_W;
+  c.height = CARD_H;
+  const g = c.getContext("2d")!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  drawCard(g);
+  const photo = new window.Image();
+  photo.src = "/me/id-photo.webp";
+  Promise.all([fontsReady(), photo.decode().catch(() => undefined)]).then(() => {
+    drawCard(g, photo.complete && photo.naturalWidth ? photo : undefined);
+    tex.needsUpdate = true;
+  });
+  return tex;
+}
+
+// ---------- the stack of project sheets ----------
+function makeStackTexture() {
+  const W = 600;
+  const H = 780;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const draw = () => {
+    const { sans, pen } = fonts();
+    g.fillStyle = "#f7f6f1";
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(36,69,219,.16)";
+    g.lineWidth = 2;
+    for (let x = 0; x <= W; x += 30) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, H);
+      g.stroke();
+    }
+    for (let y = 0; y <= H; y += 30) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+    g.fillStyle = "#121317";
+    g.font = `640 92px ${sans}`;
+    g.fillText("Work", 56, 170);
+    g.fillStyle = "#45474f";
+    g.font = `450 34px ${sans}`;
+    g.fillText("Six things I made", 58, 228);
+    g.fillStyle = PEN_BLUE;
+    g.font = `400 54px ${pen}`;
+    g.fillText("have a look", 60, 640);
+    g.strokeStyle = PEN_BLUE;
+    g.lineWidth = 6;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(60, 668);
+    g.quadraticCurveTo(220, 690, 330, 662);
+    g.stroke();
+  };
+  draw();
+  fontsReady().then(() => {
+    draw();
+    tex.needsUpdate = true;
+  });
+  return tex;
+}
+
+// ---------- one clickable object ----------
+function Pickable({
+  label,
+  target,
+  position,
+  rotation,
+  labelAt,
+  progress,
+  children,
+}: {
+  label: string;
+  target: string;
+  position: [number, number, number];
+  rotation: number;
+  labelAt: [number, number, number];
+  progress: RefObject<number>;
+  children: ReactNode;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const [hover, setHover] = useState(false);
+
+  useFrame(({ camera, size }, delta) => {
+    const g = group.current;
+    if (!g) return;
+    if (hover && labelEl) {
+      tmp.set(...labelAt);
+      g.localToWorld(tmp).project(camera);
+      labelEl.style.left = `${((tmp.x + 1) / 2) * size.width}px`;
+      labelEl.style.top = `${((1 - tmp.y) / 2) * size.height}px`;
+    }
+    // lifts a little when pointed at; slides off the desk edge once the sheet takes off
+    const p = progress.current ?? 0;
+    const away = THREE.MathUtils.smoothstep(p, 0.08, 0.3);
+    g.position.y = THREE.MathUtils.damp(g.position.y, position[1] + (hover ? 0.16 : 0), 10, delta);
+    g.rotation.z = THREE.MathUtils.damp(g.rotation.z, hover ? 0.05 : 0, 10, delta);
+    g.position.x = position[0] + Math.sign(position[0]) * away * 1.6;
+    g.visible = away < 0.99;
+  });
+
+  const over = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if ((progress.current ?? 0) > 0.08) return;
+    setHover(true);
+    document.body.style.cursor = "pointer";
+    if (labelEl) {
+      labelEl.textContent = label;
+      labelEl.dataset.show = "";
+    }
+  };
+  const out = () => {
+    setHover(false);
+    document.body.style.cursor = "";
+    if (labelEl) delete labelEl.dataset.show;
+  };
+  const click = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if ((progress.current ?? 0) > 0.08) return;
+    out();
+    scrollToId(target);
+  };
+
+  return (
+    <group ref={group} position={position} rotation={[0, rotation, 0]}>
+      <group onPointerOver={over} onPointerOut={out} onClick={click}>
+        {children}
+      </group>
+    </group>
+  );
+}
+
+export function IdCard({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeCardTexture);
+  return (
+    <Pickable label="about me" target="about" position={[-2.28, 0.012, 0.75]} rotation={0.16} labelAt={[0, 0.3, -0.9]} progress={progress}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <planeGeometry args={[0.8, 1.25]} />
+        <meshStandardMaterial map={map} roughness={0.5} transparent alphaTest={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      {/* the lanyard, trailing off the top of the card */}
+      <mesh rotation={[-Math.PI / 2, 0, 0.08]} position={[0.03, 0.002, -1.2]}>
+        <planeGeometry args={[0.09, 1.2]} />
+        <meshStandardMaterial color={PEN_BLUE} roughness={0.8} />
+      </mesh>
+    </Pickable>
+  );
+}
+
+export function PaperStack({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeStackTexture);
+  const paper = <meshStandardMaterial color="#efece4" roughness={0.9} />;
+  return (
+    <Pickable label="my work" target="work" position={[2.05, 0, -0.55]} rotation={-0.22} labelAt={[0, 0.35, -0.8]} progress={progress}>
+      <mesh position={[0.05, 0.01, 0.04]} rotation={[0, 0.09, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.0, 0.02, 1.3]} />
+        {paper}
+      </mesh>
+      <mesh position={[-0.03, 0.03, 0.01]} rotation={[0, -0.06, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.0, 0.02, 1.3]} />
+        {paper}
+      </mesh>
+      <mesh position={[0, 0.042, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <planeGeometry args={[1.0, 1.3]} />
+        <meshStandardMaterial map={map} roughness={0.85} />
+      </mesh>
+    </Pickable>
+  );
+}
+
+export function PenLink({ progress, children }: { progress: RefObject<number>; children: ReactNode }) {
+  return (
+    <Pickable label="write to me" target="contact" position={[1.62, 0.052, 0.95]} rotation={0.78} labelAt={[0, 0.35, -0.3]} progress={progress}>
+      {children}
+      {/* the pen is thin: a wider, invisible strip makes it easy to point at */}
+      <mesh position={[0, 0.03, 0]}>
+        <boxGeometry args={[2.1, 0.12, 0.34]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </Pickable>
+  );
+}

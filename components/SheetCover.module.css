@@ -1,0 +1,15 @@
+.cover {
+  display: none;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  transform-origin: 50% 100%;
+  background-color: var(--paper-hi);
+  background-image:
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: 0 30px 80px -30px rgba(18, 19, 23, 0.5);
+  pointer-events: none;
+}

@@ -26,16 +26,6 @@
   inset: 0;
   visibility: hidden;
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size:
-    calc(var(--grid) * 5) calc(var(--grid) * 5),
-    calc(var(--grid) * 5) calc(var(--grid) * 5),
-    var(--grid) var(--grid),
-    var(--grid) var(--grid);
 }
 
 /* ---------- The intro, after the plane has gone ---------- */
@@ -96,4 +86,9 @@
 /* ---------- The rest of the home page ---------- */
 .desk {
   background: transparent;
+}
+
+/* by day the desk is lit by the window, not the lamp */
+.track:has(.stage[data-time="day"]) {
+  background: #e4ded2;
 }

@@ -13,6 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import DeskScene from "@/components/paper/DeskScene";
+import { setDeskLabel } from "@/components/paper/DeskObjects";
+import { daytimeNow, type Daytime } from "@/lib/daytime";
 import { Hero } from "@/components/Sections";
 import { site } from "@/content/site";
 import s from "./Journey.module.css";
@@ -75,6 +77,7 @@ function Intro() {
 
 export default function JourneyHero() {
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
+  const [time, setTime] = useState<Daytime>("night");
   const progress = useRef(0);
   const track = useRef<HTMLDivElement>(null);
   const daylight = useRef<HTMLDivElement>(null);
@@ -84,11 +87,14 @@ export default function JourneyHero() {
     // Deciding after the page loads keeps the server and browser HTML the same.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode(canDraw3D() ? "3d" : "plain");
+    setTime(daytimeNow());
   }, []);
 
   useEffect(() => {
     if (mode !== "3d") return;
-    setSurface(true);
+    const night = time === "night";
+    document.documentElement.dataset.daytime = time;
+    setSurface(night);
 
     // ?p=0.5 freezes the scene at one moment (used for screenshots while building)
     const fixed = new URLSearchParams(window.location.search).get("p");
@@ -108,7 +114,7 @@ export default function JourneyHero() {
     const show = (p: number) => {
       progress.current = p;
       tl.progress(p);
-      setSurface(p < 0.86);
+      setSurface(night && p < 0.86);
     };
 
     if (fixed !== null) {
@@ -122,7 +128,7 @@ export default function JourneyHero() {
       end: "bottom bottom",
       onUpdate: (self) => show(self.progress),
       onLeave: () => setSurface(false),
-      onEnterBack: () => setSurface(true),
+      onEnterBack: () => setSurface(night),
     });
     show(st.progress);
 
@@ -131,7 +137,7 @@ export default function JourneyHero() {
       tl.kill();
       setSurface(false);
     };
-  }, [mode]);
+  }, [mode, time]);
 
   if (mode === "plain") {
     return (
@@ -150,7 +156,7 @@ export default function JourneyHero() {
       <h1 id="hero-title" className="sr-only">
         {site.name}, {site.role}. {site.sheet.line}
       </h1>
-      <div className={s.stage}>
+      <div className={s.stage} data-time={time}>
         {mode === "3d" ? (
           <Canvas
             className={s.canvas}
@@ -162,6 +168,8 @@ export default function JourneyHero() {
             aria-hidden="true"
           >
             <DeskScene
+              key={time}
+              time={time}
               progress={progress}
               print={{
                 note: site.sheet.note,
@@ -176,6 +184,7 @@ export default function JourneyHero() {
         ) : (
           <div className={s.night} />
         )}
+        <span ref={setDeskLabel} className="desk-label" aria-hidden="true" />
 
         <div ref={daylight} className={s.daylight} aria-hidden="true" />
         <div ref={intro} className={s.intro}>

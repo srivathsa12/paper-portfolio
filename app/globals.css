@@ -55,17 +55,8 @@ body {
   font: var(--t-body) / 1.6 var(--font-sans);
   letter-spacing: -0.006em;
   background-color: var(--paper);
-  /* the graph paper: fine squares + a stronger line every 5 squares */
-  background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size:
-    calc(var(--grid) * 5) calc(var(--grid) * 5),
-    calc(var(--grid) * 5) calc(var(--grid) * 5),
-    var(--grid) var(--grid),
-    var(--grid) var(--grid);
+  /* a very faint paper grain, so the page feels like a surface, not a screen */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.27  0 0 0 0 0.2  0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -99,6 +90,146 @@ p {
 
 a {
   color: inherit;
+}
+
+/* ---------- The drafting frame around the whole screen ----------
+   A hairline border with ruler ticks on the top and left edges and
+   small registration crosses in the corners. It sits above the page
+   and never catches clicks. */
+.frame {
+  --frame-ink: rgba(18, 19, 23, 0.16);
+  --frame-tick: rgba(18, 19, 23, 0.26);
+  position: fixed;
+  inset: 10px;
+  z-index: 60;
+  border: 1px solid var(--frame-ink);
+  pointer-events: none;
+  transition: border-color 0.4s;
+}
+html[data-surface="dark"] .frame {
+  --frame-ink: rgba(238, 234, 225, 0.12);
+  --frame-tick: rgba(238, 234, 225, 0.22);
+}
+/* ruler ticks: small every 24px, longer every 120px */
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  background-repeat: repeat;
+}
+.frame::before {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background-image:
+    linear-gradient(90deg, var(--frame-tick) 1px, transparent 1px),
+    linear-gradient(90deg, var(--frame-tick) 1px, transparent 1px);
+  background-size: 120px 9px, 24px 5px;
+  background-repeat: repeat-x;
+}
+.frame::after {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 9px;
+  background-image:
+    linear-gradient(var(--frame-tick) 1px, transparent 1px),
+    linear-gradient(var(--frame-tick) 1px, transparent 1px);
+  background-size: 9px 120px, 5px 24px;
+  background-repeat: repeat-y;
+}
+.frame i {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+}
+.frame i::before,
+.frame i::after {
+  content: "";
+  position: absolute;
+  background: var(--frame-tick);
+}
+.frame i::before {
+  left: 7px;
+  top: 0;
+  width: 1px;
+  height: 15px;
+}
+.frame i::after {
+  top: 7px;
+  left: 0;
+  width: 15px;
+  height: 1px;
+}
+.frame i:nth-child(1) { top: -8px; left: -8px; }
+.frame i:nth-child(2) { top: -8px; right: -8px; }
+.frame i:nth-child(3) { bottom: -8px; left: -8px; }
+.frame i:nth-child(4) { bottom: -8px; right: -8px; }
+/* the live cursor readout: a blue tick on each ruler with its position in mm */
+.frame-x,
+.frame-y {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+html[data-pointer="on"] .frame-x,
+html[data-pointer="on"] .frame-y {
+  opacity: 1;
+}
+.frame-x {
+  width: 1px;
+  height: 14px;
+  background: var(--pen);
+}
+.frame-y {
+  width: 14px;
+  height: 1px;
+  background: var(--pen);
+}
+/* the numbers sit outside the frame, in the thin margin, like ruler labels */
+.frame-tag {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--pen);
+}
+.frame-x .frame-tag {
+  bottom: calc(100% + 1px);
+  left: 4px;
+}
+.frame-y .frame-tag {
+  right: calc(100% + 1px);
+  top: 4px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+html[data-surface="dark"] .frame-x,
+html[data-surface="dark"] .frame-y {
+  background: #8fa2ff;
+}
+html[data-surface="dark"] .frame-tag {
+  color: #8fa2ff;
+}
+
+@media (max-width: 720px) {
+  .frame {
+    inset: 6px;
+  }
+  .frame-x,
+  .frame-y {
+    display: none;
+  }
+  .frame::before,
+  .frame::after,
+  .frame i {
+    display: none;
+  }
 }
 
 /* Links get a pen underline drawn from left to right */
@@ -173,4 +304,56 @@ a {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- paper touch: a fold line where you click ---------- */
+.crease {
+  position: fixed;
+  z-index: 70;
+  width: 220px;
+  height: 2px;
+  margin: -1px 0 0 -110px;
+  pointer-events: none;
+  transform: rotate(var(--a)) scaleX(0);
+  background: linear-gradient(90deg, transparent, rgba(18, 19, 23, 0.16) 20%, rgba(18, 19, 23, 0.16) 80%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: crease 2.4s var(--ease-out) forwards;
+}
+@keyframes crease {
+  0% {
+    transform: rotate(var(--a)) scaleX(0);
+    opacity: 1;
+  }
+  12% {
+    transform: rotate(var(--a)) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* ---------- handwritten labels for the things on the desk ---------- */
+.desk-label {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  translate: -50% -100%;
+  padding: 2px 10px 4px;
+  font-family: var(--font-pen);
+  font-size: 22px;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--pen);
+  border-radius: 3px;
+  transform: translateY(6px) rotate(-3deg);
+  opacity: 0;
+  transition:
+    opacity var(--d-fast) var(--ease-out),
+    transform var(--d-ui) var(--ease-out);
+}
+.desk-label[data-show] {
+  opacity: 1;
+  transform: translateY(0) rotate(-3deg);
 }

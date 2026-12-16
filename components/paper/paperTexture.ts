@@ -26,7 +26,7 @@ const INK_2 = "#4a4c54";
 const INK_3 = "#7d7f87";
 const PEN = "#2445db";
 
-function fonts() {
+export function fonts() {
   const css = getComputedStyle(document.documentElement);
   return {
     sans: css.getPropertyValue("--font-sans-face").trim() || "Helvetica Neue, Arial, sans-serif",
@@ -228,7 +228,7 @@ function drawPrint(g: CanvasRenderingContext2D, p: Print) {
 }
 
 // Loads the two web fonts before drawing, so the canvas never uses a fallback.
-async function fontsReady() {
+export async function fontsReady() {
   if (!document.fonts) return;
   const { sans, pen } = fonts();
   await Promise.all([

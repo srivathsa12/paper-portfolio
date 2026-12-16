@@ -10,7 +10,8 @@ export type Project = {
   year: string;
   kind: string; // one or two words, shown as a label
   fold: Fold; // the shape this sheet folds into
-  summary: string; // one sentence
+  short: string; // a few words, shown on the sheet in the Work list
+  summary: string; // one sentence, shown on the project page
   details: string[]; // short points for the project page
   tools: string[];
   live?: string;
@@ -24,6 +25,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Teaching tool",
     fold: "plane",
+    short: "Real, streaming LLM calls in one HTML file, built to teach first-years.",
     summary:
       "A single-file clone of the Groq console playground that makes real, streaming LLM calls from the browser, built as teaching material for first-year engineering students.",
     details: [
@@ -34,7 +36,6 @@ export const projects: Project[] = [
       "View code turns any request into a ready-to-run curl command and Python script.",
     ],
     tools: ["HTML", "CSS", "JavaScript", "Groq API", "Vercel"],
-    live: "https://llm-playground-prime-4bc4.vercel.app",
     repo: "https://github.com/srivathsa12/llm-playground",
   },
   {
@@ -43,6 +44,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Teaching tool",
     fold: "boat",
+    short: "See how a language model turns words into numbers, step by step.",
     summary:
       "A one-page teaching tool that shows, step by step, how a language model turns text into numbers.",
     details: [
@@ -53,7 +55,6 @@ export const projects: Project[] = [
       "One file, no build step, no backend and no API keys.",
     ],
     tools: ["JavaScript", "transformers.js", "Plotly.js", "GitHub Pages"],
-    live: "https://srivathsa12.github.io/llm-pipeline-explorer/",
     repo: "https://github.com/srivathsa12/llm-pipeline-explorer",
   },
   {
@@ -62,6 +63,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Game jam",
     fold: "cup",
+    short: "A jumper where falling is the mechanic. Made in one weekend.",
     summary:
       "A vertical jumper where falling is the mechanic, not the end. My entry for the Hack Club Haven game jam in Bengaluru, theme \"Bounce Back!\".",
     details: [
@@ -79,6 +81,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Web experiment",
     fold: "fan",
+    short: "A portrait of 14,600 particles that move out of your cursor's way.",
     summary:
       "My first portfolio: a portrait made of about 14,600 WebGL particles that part around your cursor, with a learning section that works as a terminal.",
     details: [
@@ -97,6 +100,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Web app",
     fold: "box",
+    short: "Log what you spend, set a budget, see what's left.",
     summary:
       "A student expense tracker: log what you spend, set a monthly budget, and see how much is left.",
     details: [
@@ -113,6 +117,7 @@ export const projects: Project[] = [
     year: "2026",
     kind: "Learning log",
     fold: "crane",
+    short: "Nine missions into how a computer really works.",
     summary:
       "Nine missions exploring how a computer really works, from binary to the terminal to networking, each documented and committed on its own.",
     details: [
@@ -128,4 +133,10 @@ export const projects: Project[] = [
 
 export function getProject(slug: string) {
   return projects.find((p) => p.slug === slug);
+}
+
+// Each project has a screenshot at public/work/<slug>.webp (1440 x 900).
+// It is painted in under the pen drawing when you point at a sheet.
+export function shotOf(slug: string) {
+  return `/work/${slug}.webp`;
 }
