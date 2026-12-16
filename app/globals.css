@@ -1,31 +1,36 @@
 /* ===== Design tokens: graph paper + blue ballpoint ink ===== */
 :root {
-  --paper: #f7f5ef;
-  --paper-shade: #ebe7dc;
-  --desk: #d9d4c7;
-  --ink: #17191f;
-  --ink-2: #4a4d57;
-  --ink-3: #7b7e88;
-  --pen: #1f45c4; /* blue ballpoint, the one accent */
-  --pen-soft: rgba(31, 69, 196, 0.12);
-  --grid-minor: rgba(64, 110, 170, 0.13);
-  --grid-major: rgba(64, 110, 170, 0.26);
-  --rule: rgba(23, 25, 31, 0.12);
+  /* paper and ink */
+  --paper: #f6f3eb;
+  --paper-hi: #fbf9f4;
+  --ink: #121317;
+  --ink-2: #45474f;
+  --ink-3: #74767e;
+  --pen: #2445db; /* blue ballpoint: the one accent */
+  --pen-soft: rgba(36, 69, 219, 0.1);
+  --grid-minor: rgba(58, 96, 176, 0.11);
+  --grid-major: rgba(58, 96, 176, 0.22);
+  --rule: rgba(18, 19, 23, 0.12);
 
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-pen: var(--font-caveat), "Comic Sans MS", cursive;
+  /* the desk at night (home hero) */
+  --night: #17161a;
+  --night-ink: #eeeae1;
+  --night-ink-2: #a19d94;
+
+  --font-sans: var(--font-sans-face), "Helvetica Neue", Arial, sans-serif;
+  --font-pen: var(--font-pen-face), "Bradley Hand", "Segoe Print", cursive;
 
   --t-small: 14px;
   --t-body: 17px;
-  --t-lead: clamp(19px, 1rem + 0.5vw, 23px);
-  --t-h3: clamp(22px, 0.9rem + 0.9vw, 30px);
-  --t-h2: clamp(38px, 1rem + 3.4vw, 76px);
-  --t-h1: clamp(52px, 1rem + 6.4vw, 132px);
+  --t-lead: clamp(19px, 1rem + 0.45vw, 22px);
+  --t-h3: clamp(22px, 0.9rem + 0.8vw, 28px);
+  --t-h2: clamp(40px, 1rem + 3.2vw, 72px);
+  --t-h1: clamp(56px, 1rem + 6.6vw, 136px);
 
   --grid: 24px; /* one graph-paper square */
   --wrap: 1240px;
-  --gutter: clamp(16px, 3vw, 40px);
-  --section: clamp(96px, 10vw, 160px);
+  --gutter: clamp(20px, 3.4vw, 48px);
+  --section: clamp(104px, 11vw, 176px);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-inout: cubic-bezier(0.76, 0, 0.24, 1);
@@ -47,8 +52,8 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  font: var(--t-body) / 1.55 var(--font-sans);
-  letter-spacing: -0.01em;
+  font: var(--t-body) / 1.6 var(--font-sans);
+  letter-spacing: -0.006em;
   background-color: var(--paper);
   /* the graph paper: fine squares + a stronger line every 5 squares */
   background-image:
@@ -69,23 +74,23 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 500;
+  font-weight: 600;
   text-wrap: balance;
 }
 h1 {
   font-size: var(--t-h1);
-  line-height: 0.92;
-  letter-spacing: -0.055em;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
 }
 h2 {
   font-size: var(--t-h2);
   line-height: 0.96;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.042em;
 }
 h3 {
   font-size: var(--t-h3);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 p {
   margin: 0;
@@ -116,9 +121,10 @@ a {
 /* The pen voice: handwritten notes, used sparingly */
 .pen {
   font-family: var(--font-pen);
+  font-weight: 400;
   color: var(--pen);
-  font-size: 1.35em;
-  line-height: 1;
+  font-size: 1.12em;
+  line-height: 1.2;
   letter-spacing: 0;
 }
 

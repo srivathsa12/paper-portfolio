@@ -67,7 +67,7 @@ export const PLANE: Stage[] = [
   },
 ];
 
-const BEND = 0.035; // how round the crease is (bigger = softer)
+const BEND = 0.065; // how round the crease is (bigger = softer)
 const LIFT = 0.004; // tiny gap so stacked layers never flicker
 
 // Signed distance from point (x, y) to the line a→b.

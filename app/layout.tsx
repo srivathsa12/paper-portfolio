@@ -5,18 +5,20 @@ import { site } from "@/content/site";
 import "./globals.css";
 
 // Fonts are stored in app/fonts so the site never depends on another server.
-const geistSans = localFont({
-  src: "./fonts/Geist-Variable.woff2",
-  variable: "--font-geist-sans",
+// Inter Tight: the printed voice (names, headings, body).
+const sans = localFont({
+  src: "./fonts/InterTight-Variable.woff2",
+  variable: "--font-sans-face",
   weight: "100 900",
 });
-// The "blue pen" handwriting voice. Used only for short notes.
-const caveat = localFont({
+// Kalam: the blue ballpoint voice. Only for short handwritten notes.
+const pen = localFont({
   src: [
-    { path: "./fonts/caveat-latin-500-normal.woff2", weight: "500" },
-    { path: "./fonts/caveat-latin-700-normal.woff2", weight: "700" },
+    { path: "./fonts/kalam-latin-300-normal.woff2", weight: "300" },
+    { path: "./fonts/kalam-latin-400-normal.woff2", weight: "400" },
+    { path: "./fonts/kalam-latin-700-normal.woff2", weight: "700" },
   ],
-  variable: "--font-caveat",
+  variable: "--font-pen-face",
 });
 
 export const metadata: Metadata = {
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${caveat.variable}`}>
+    <html lang="en" className={`${sans.variable} ${pen.variable}`}>
       <body>
         <a className="skip" href="#main">
           Skip to content

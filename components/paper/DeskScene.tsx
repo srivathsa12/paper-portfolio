@@ -1,0 +1,171 @@
+"use client";
+
+// The desk at night: one warm lamp, a dark desk, a blue-capped ballpoint pen,
+// and the printed sheet of graph paper that folds into a plane.
+
+import { useFrame } from "@react-three/fiber";
+import { useRef, useState, type RefObject } from "react";
+import * as THREE from "three";
+import PaperPlane, { type Print } from "./PaperPlane";
+
+const NIGHT = "#17161a";
+
+// A dark desk surface with a fine, almost invisible grain.
+function makeDeskTexture() {
+  const size = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#26242a";
+  g.fillRect(0, 0, size, size);
+  let seed = 3;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26000; i++) {
+    const v = rand();
+    g.fillStyle = v > 0.5 ? `rgba(255,250,240,${rand() * 0.035})` : `rgba(0,0,0,${rand() * 0.08})`;
+    g.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 10);
+  return tex;
+}
+
+// A soft, blurry shadow drawn under the flat sheet (it fades as the sheet lifts).
+function makeSoftShadow() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 340;
+  const g = c.getContext("2d")!;
+  g.filter = "blur(18px)";
+  g.fillStyle = "rgba(0,0,0,0.85)";
+  g.fillRect(40, 40, 176, 260);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
+function SoftShadow({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeSoftShadow);
+  const material = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    const p = progress.current ?? 0;
+    const fade = 1 - Math.min(1, Math.max(0, (p - 0.3) / 0.12));
+    if (material.current) material.current.opacity = 0.55 * fade;
+  });
+  return (
+    <mesh position={[-0.33, 0.004, 0.14]} rotation={[-Math.PI / 2, 0, 0.05]}>
+      <planeGeometry args={[2.5, 3.32]} />
+      <meshBasicMaterial ref={material} map={map} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
+// A plain ballpoint pen: white body, blue cap with a clip, blue end plug.
+function Pen() {
+  const white = <meshStandardMaterial color="#f2f1ec" roughness={0.35} />;
+  const blue = <meshStandardMaterial color="#2445db" roughness={0.4} />;
+  return (
+    <group position={[1.62, 0.052, 0.95]} rotation={[0, 0.78, 0]}>
+      {/* everything is built along the x axis, lying on the desk */}
+      <group rotation={[0, 0, Math.PI / 2]}>
+        <mesh castShadow position={[0, 0, 0]}>
+          <cylinderGeometry args={[0.048, 0.048, 1.55, 24]} />
+          {white}
+        </mesh>
+        <mesh castShadow position={[0, -0.86, 0]}>
+          <cylinderGeometry args={[0.048, 0.012, 0.17, 24]} />
+          {white}
+        </mesh>
+        <mesh position={[0, -0.955, 0]}>
+          <sphereGeometry args={[0.012, 12, 12]} />
+          <meshStandardMaterial color="#8a8a8a" metalness={0.8} roughness={0.3} />
+        </mesh>
+        <mesh castShadow position={[0, 0.79, 0]}>
+          <cylinderGeometry args={[0.042, 0.042, 0.06, 24]} />
+          {blue}
+        </mesh>
+        {/* the cap over the writing end, with its clip on top */}
+        <mesh castShadow position={[0, -0.75, 0]}>
+          <cylinderGeometry args={[0.057, 0.055, 0.46, 24]} />
+          {blue}
+        </mesh>
+        <mesh castShadow position={[0.062, -0.68, 0]}>
+          <boxGeometry args={[0.016, 0.38, 0.024]} />
+          {blue}
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+// Keeps the camera framing the sheet on any screen shape, with a slight
+// drift towards the mouse so the desk feels real.
+function CameraRig() {
+  const target = new THREE.Vector3(0.1, 0, 0.3);
+  useFrame(({ camera, size, pointer, scene }, delta) => {
+    const aspect = size.width / size.height;
+    const distance = Math.max(1, 1.55 / aspect); // move back on tall, narrow screens
+    // the fog moves back with the camera, so the desk never disappears into it
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.near = 7 * distance;
+      scene.fog.far = 13 * distance;
+    }
+    const want = new THREE.Vector3(pointer.x * 0.35, 6.4 * distance, 3.3 * distance + pointer.y * -0.25);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, want.x, 3, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, want.y, 3, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, want.z, 3, delta);
+    camera.lookAt(target);
+  });
+  return null;
+}
+
+export default function DeskScene({ progress, print }: { progress: RefObject<number>; print: Print }) {
+  const [desk] = useState(makeDeskTexture);
+  const [lampTarget] = useState(() => {
+    const o = new THREE.Object3D();
+    o.position.set(-0.2, 0, 0.2);
+    return o;
+  });
+
+  return (
+    <>
+      <color attach="background" args={[NIGHT]} />
+      <fog attach="fog" args={[NIGHT, 7, 13]} />
+      <CameraRig />
+
+      {/* soft fill so shadows are never pure black */}
+      <hemisphereLight args={["#f3f0ff", "#0d0c10", 0.32]} />
+
+      {/* the desk lamp, up and to the left */}
+      <primitive object={lampTarget} />
+      <spotLight
+        position={[-3.2, 6.5, 1.2]}
+        target={lampTarget}
+        angle={0.5}
+        penumbra={1}
+        decay={0}
+        intensity={3.3}
+        color="#fff8ef"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0006}
+        shadow-radius={10}
+        shadow-blurSamples={16}
+        shadow-intensity={0.72}
+        shadow-camera-near={2}
+        shadow-camera-far={14}
+      />
+
+      {/* the desk */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[40, 40]} />
+        <meshStandardMaterial map={desk} roughness={0.92} metalness={0} />
+      </mesh>
+
+      <SoftShadow progress={progress} />
+      <Pen />
+      <PaperPlane progress={progress} print={print} pose="desk" />
+    </>
+  );
+}

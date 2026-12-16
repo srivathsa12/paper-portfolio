@@ -1,7 +1,8 @@
-/* The hero: a tall scroll track with a sticky stage inside it */
+/* ---------- The hero: a tall scroll track with a sticky stage ---------- */
 .track {
   position: relative;
-  height: 380svh;
+  height: 420svh;
+  background: var(--night);
 }
 .stage {
   position: sticky;
@@ -13,40 +14,86 @@
   position: absolute !important;
   inset: 0;
 }
-.hint {
+.night {
   position: absolute;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  font-size: var(--t-small);
-  color: var(--ink-3);
+  inset: 0;
+  background: var(--night);
 }
+
+/* the light coming on: graph paper fades in over the desk */
+.daylight {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    calc(var(--grid) * 5) calc(var(--grid) * 5),
+    calc(var(--grid) * 5) calc(var(--grid) * 5),
+    var(--grid) var(--grid),
+    var(--grid) var(--grid);
+}
+
+/* ---------- The intro, after the plane has gone ---------- */
 .intro {
   position: absolute;
   inset: 0;
   display: grid;
   align-items: center;
-  padding-inline: var(--gutter);
   visibility: hidden; /* GSAP fades it in */
-  pointer-events: none;
 }
-.introText {
+.introInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
   width: 100%;
   max-width: var(--wrap);
   margin-inline: auto;
   padding-inline: var(--gutter);
-  font-size: var(--t-h2);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
 }
-@media (min-width: 900px) {
-  .introText {
-    padding-right: 22%;
+.trail {
+  width: 100%;
+  max-width: 460px;
+  justify-self: end;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .introInner {
+    grid-template-columns: 1fr;
+  }
+  .trail {
+    display: none;
   }
 }
+.statement {
+  max-width: 17ch;
+  font-size: var(--t-h2);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.meta {
+  max-width: 44ch;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t-lead);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
 
-/* The whole home page sits on a desk; the paper lies on it */
+/* the intro when there is no 3D */
+.plainIntro {
+  padding-block: var(--section);
+}
+
+/* ---------- The rest of the home page ---------- */
 .desk {
-  background: var(--desk);
+  background: transparent;
 }

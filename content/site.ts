@@ -7,7 +7,19 @@ export const site = {
   role: "Student builder, AI & ML",
   // One line under your name on the first sheet.
   tagline: "I fold ideas into things people can use.",
-  // The intro the paper plane carries.
+  // What is printed on the sheet of paper on the home page.
+  sheet: {
+    note: "hi, I'm",
+    line: "I fold ideas into things people can use.",
+    cornerTop: "Portfolio, 2026",
+    cornerBottom: "Bengaluru, India",
+    hint: "scroll to fold me",
+  },
+  // Shown big after the paper plane flies away, with one small line under it.
+  introStatement: "I build tools that teach, games that bounce, and pages you can poke at.",
+  introMeta:
+    "First-year B.Tech student, Computer Science (AI & ML), Newton School of Technology, Bengaluru.",
+  // Used on the plain (no 3D) version and in search results.
   intro:
     "B.Tech Computer Science (AI & ML) student at Newton School of Technology, S-VYASA University, Bengaluru. I build small tools that teach, games that bounce, and pages you can poke at.",
   about: [

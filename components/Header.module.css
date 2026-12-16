@@ -106,3 +106,32 @@
     display: none;
   }
 }
+
+/* On the dark desk (home hero): light text, smoky glass */
+.name,
+.nav,
+.time,
+.flat {
+  transition: color var(--d-ui), background-color var(--d-ui), border-color var(--d-ui);
+}
+.nav a {
+  color: inherit;
+}
+:global(html[data-surface="dark"]) .name {
+  color: var(--night-ink);
+}
+:global(html[data-surface="dark"]) .nav {
+  color: var(--night-ink);
+  background: rgba(30, 29, 34, 0.55);
+  border-color: rgba(238, 234, 225, 0.12);
+}
+:global(html[data-surface="dark"]) .time {
+  color: var(--night-ink-2);
+}
+:global(html[data-surface="dark"]) .flat {
+  background: var(--night-ink);
+  color: var(--night);
+}
+:global(html[data-surface="dark"]) .kbd {
+  background: rgba(23, 22, 26, 0.12);
+}
