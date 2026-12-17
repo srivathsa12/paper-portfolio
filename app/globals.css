@@ -420,14 +420,6 @@ html[data-tour] [data-tour-marker] svg {
   opacity: 0;
 }
 
-/* on the tour, the active project's name moves over to make room for the plane,
-   which rides inside the row pointing at it */
-@media (min-width: 861px) {
-  html[data-tour] li[data-row][data-active] a > span:first-child {
-    transform: translateX(1.6em);
-  }
-}
-
 /* the project sheets are dealt in with transforms as you scroll: give each its
    own layer, so moving them never repaints the sheet and its shadow */
 [data-deal] {

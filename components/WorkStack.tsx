@@ -71,7 +71,8 @@ export default function WorkStack() {
     openSheet(from, () => router.push(href));
   };
 
-  // While scrolling, the name nearest the middle of the screen becomes active.
+  // While scrolling, the row under the middle line of the screen becomes active
+  // (a thin band, so exactly one row at a time: the one the tour plane is crossing).
   useEffect(() => {
     const rows = list.current?.querySelectorAll<HTMLElement>("[data-row]");
     if (!rows) return;
@@ -83,7 +84,7 @@ export default function WorkStack() {
             setActive(Number((e.target as HTMLElement).dataset.row));
         }
       },
-      { rootMargin: "-45% 0px -45% 0px" },
+      { rootMargin: "-49.5% 0px -49.5% 0px" },
     );
     rows.forEach((r) => watch.observe(r));
     return () => watch.disconnect();

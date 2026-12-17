@@ -5,8 +5,8 @@
 //
 // Stops, in order:
 //   intro   sweeps round the intro statement, then flies the pen-drawn loop
-//   work    rides inside the highlighted project's row, pointing at its name,
-//           and glides to the next row when the highlight moves
+//   work    draws a snake down the project list: across a row, a U-turn past
+//           its end, back across the next
 //   desk    one lazy S over the About desk, then down the mat's left margin
 //   flight  hands over to the plane inside "The flight so far" (it weaves
 //           over and under those cards), then takes the controls back
@@ -167,48 +167,89 @@ export default function TourPlane() {
       return along(curve(keys), ease(t / SCENIC) * 0.15 + (t / SCENIC) * 0.85);
     };
 
-    // WORK: the plane rides inside the row of the active project (the one that's
-    // highlighted; that row's name slides over to make room), pointing at the name.
-    // When the active project changes, it glides to the new row (0.4s), tilting
-    // the way it's going. The highlighted row is the only thing it listens to, so
-    // the plane and the highlight can never disagree.
-    // Row positions are measured only when the active row changes (or the page
-    // resizes), and kept in page coordinates: nothing is measured every frame.
-    const work = { idx: -1, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, start: 0, tilt: 0 };
-    const rowPoint = (row: Element) => {
-      const r = row.getBoundingClientRect();
-      const t = row.querySelector("a > span")?.getBoundingClientRect() ?? r;
-      return { x: r.left + 26 + window.scrollX, y: t.top + t.height / 2 + window.scrollY };
-    };
-    const GLIDE = 400;
-    const workAt = (): Pt => {
-      const active = document.querySelector("li[data-row][data-active]") ?? document.querySelector("li[data-row]");
-      if (!active) return { x: 0, y: 0, h: 0.2 };
-      const idx = Number((active as HTMLElement).dataset.row);
-      const now = performance.now();
-      const u = clamp((now - work.start) / GLIDE, 0, 1);
-      const e = ease(u);
-      if (idx !== work.idx) {
-        const here = work.idx < 0 ? rowPoint(active) : { x: work.from.x + (work.to.x - work.from.x) * e, y: work.from.y + (work.to.y - work.from.y) * e };
-        work.from = here;
-        work.to = rowPoint(active);
-        work.start = work.idx < 0 ? now - GLIDE : now;
-        work.idx = idx;
+    // WORK: a snake through the project list, like a pen drawing it. It flies
+    // across one row, swings out past the end in a wide U-turn, flies back across
+    // the next row, and so on down the list. It's on a row while that row is at
+    // the middle of the screen (the highlighted one), and turns between rows as
+    // the gap between them crosses the middle. All from the scroll: scroll back
+    // and it flies the snake backwards.
+    // Row positions are measured in page coordinates and only re-measured when
+    // the page changes size, never every frame.
+    type Key = Pt & { anchor: number };
+    let snake: { pts: Pt[]; lens: number[]; keyAt: number[]; anchors: number[] } | null = null;
+    let snakeFor = "";
+    const buildSnake = () => {
+      const rows = Array.from(document.querySelectorAll("li[data-row]"));
+      if (!rows.length) return null;
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      const g = rows.map((row) => {
+        const r = row.getBoundingClientRect();
+        const t = row.querySelector("a > span")?.getBoundingClientRect() ?? r;
+        return { L: r.left + sx, R: r.right + sx, T: r.top + sy, B: r.bottom + sy, M: t.top + t.height / 2 + sy };
+      });
+      const sig = g.map((r) => `${Math.round(r.L)},${Math.round(r.R)},${Math.round(r.T)},${Math.round(r.B)}`).join("|");
+      if (snake && sig === snakeFor) return snake;
+      snakeFor = sig;
+      const keys: Key[] = [];
+      g.forEach((r, i) => {
+        const right = i % 2 === 0; // which way it crosses this row
+        const H = r.B - r.T;
+        const wave = (i % 2 ? -1 : 1) * Math.min(18, H * 0.09);
+        keys.push({ x: right ? r.L - 20 : r.R + 20, y: r.M, h: 0.35, anchor: r.M - H * 0.36 });
+        keys.push({ x: (r.L + r.R) / 2, y: r.M + wave, h: 0.3, anchor: r.M });
+        keys.push({ x: right ? r.R + 20 : r.L - 20, y: r.M, h: 0.35, anchor: r.M + H * 0.36 });
+        // the U-turn out past the end of the row, round to the next one (it gets
+        // about a quarter of each row's scroll, so the plane keeps an even speed)
+        if (i < g.length - 1) keys.push({ x: right ? r.R + 60 : r.L - 70, y: r.B, h: 0.6, anchor: r.B });
+      });
+      const pts: Pt[] = [];
+      const keyAt: number[] = [];
+      for (let i = 0; i < keys.length - 1; i++) {
+        keyAt.push(pts.length);
+        const p0 = keys[i - 1] ?? keys[i];
+        const p3 = keys[i + 2] ?? keys[i + 1];
+        for (let k = 0; k < 24; k++) {
+          const t = k / 24;
+          pts.push({ ...cr(p0, keys[i], keys[i + 1], p3, t), h: keys[i].h + (keys[i + 1].h - keys[i].h) * t });
+        }
       }
-      const v = clamp((now - work.start) / GLIDE, 0, 1);
-      const g = ease(v);
-      // tilt nose-down going down the list, nose-up going back up, level when it arrives
-      work.tilt = Math.sign(work.to.y - work.from.y) * Math.sin(v * Math.PI) * 0.45;
-      const bob = Math.sin(now / 700) * 2.5; // it hovers, not parked
-      return {
-        x: work.from.x + (work.to.x - work.from.x) * g - window.scrollX,
-        y: work.from.y + (work.to.y - work.from.y) * g + bob - window.scrollY,
-        h: 0.2 + Math.sin(v * Math.PI) * 0.25,
-      };
+      keyAt.push(pts.length);
+      pts.push(keys[keys.length - 1]);
+      const lens = [0];
+      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+      snake = { pts, lens, keyAt, anchors: keys.map((k) => k.anchor) };
+      return snake;
+    };
+    let snakeChecked = 0;
+    const workAt = (S: number): Pt => {
+      const now = performance.now();
+      if (!snake || now - snakeChecked > 1000) {
+        snakeChecked = now;
+        buildSnake();
+      }
+      if (!snake) return { x: 0, y: 0, h: 0.3 };
+      const { pts, lens, keyAt, anchors } = snake;
+      // the line at the middle of the screen, in page coordinates, for scroll S
+      const line = S + vh() * 0.5;
+      let d: number;
+      if (line <= anchors[0]) d = 0;
+      else if (line >= anchors[anchors.length - 1]) d = lens[lens.length - 1];
+      else {
+        let j = 0;
+        while (j < anchors.length - 2 && anchors[j + 1] <= line) j++;
+        const f = (line - anchors[j]) / (anchors[j + 1] - anchors[j] || 1);
+        d = lens[keyAt[j]] + f * (lens[keyAt[j + 1]] - lens[keyAt[j]]);
+      }
+      let i = 1;
+      while (i < lens.length - 1 && lens[i] < d) i++;
+      const u = (d - lens[i - 1]) / (lens[i] - lens[i - 1] || 1);
+      const A = pts[i - 1];
+      const B = pts[i];
+      return { x: A.x + (B.x - A.x) * u - window.scrollX, y: A.y + (B.y - A.y) * u - window.scrollY, h: A.h + (B.h - A.h) * u };
     };
     const remeasure = () => {
-      const active = document.querySelector("li[data-row][data-active]");
-      if (active && work.idx >= 0) work.to = work.from = rowPoint(active);
+      snake = null;
     };
     window.addEventListener("resize", remeasure);
 
@@ -252,9 +293,12 @@ export default function TourPlane() {
         el: () => q("[data-tour-marker]"),
         window: (el) => {
           const list = el.parentElement as HTMLElement;
-          return [pageTop(list) - vh() * 0.4, pageTop(list) + list.offsetHeight - vh() * 0.45];
+          const rows = list.querySelectorAll("li[data-row]");
+          const first = rows[0] ?? list;
+          const last = rows[rows.length - 1] ?? list;
+          return [pageTop(first) - vh() * 0.5, pageTop(last) + (last as HTMLElement).offsetHeight - vh() * 0.5];
         },
-        at: () => workAt(),
+        at: (_el, _t, S) => workAt(S),
       },
       {
         name: "desk",
@@ -318,8 +362,8 @@ export default function TourPlane() {
           const t = clamp((S - a) / (b - a), 0, 1);
           const hide = st.hidden && flightReport().flying;
           // it leaves dots where nothing else draws its path: the intro's sweep (the
-          // pen trail draws itself after that) and over the desk
-          const dots = st.name === "desk" || (st.name === "intro" && t < SCENIC);
+          // pen trail draws itself after that), the work list and the desk
+          const dots = st.name === "desk" || st.name === "work" || (st.name === "intro" && t < SCENIC);
           return { want: st.at(el, t, S), visible: hide ? 0 : 1, stop: st.name, dots };
         }
         const next = list[i + 1];
@@ -440,7 +484,6 @@ export default function TourPlane() {
       // which way it faces: along the route a little ahead, not the way the screen moved
       let heading = angle;
       if (here.stop === "letter") heading = -0.5;
-      else if (here.stop === "work") heading = work.tilt; // points at the name, tilts as it glides
       else if (here.want) {
         const ahead = where(S + 10).want;
         const behind = where(S - 10).want;
@@ -452,7 +495,7 @@ export default function TourPlane() {
       }
       const turn = wrap(heading - angle);
       // big swings (settling beside a project name, leaving it) turn more gently
-      const rate = here.stop === "work" || Math.abs(turn) > 1 ? 6 : 12;
+      const rate = Math.abs(turn) > 1 ? 6 : 12;
       angle += turn * (1 - Math.exp(-rate * dt));
 
       push.vx += (-push.x * 40 - push.vx * 6) * dt;
