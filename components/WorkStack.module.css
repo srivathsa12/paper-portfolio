@@ -30,11 +30,17 @@
 }
 .title {
   position: relative;
+  /* a highlighter stroke in the project's colour, swiped in when active */
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  background: linear-gradient(transparent 52%, var(--c, var(--marker)) 52%, var(--c, var(--marker)) 92%, transparent 92%) no-repeat 0 0 / 0% 100%;
+  transition:
+    transform var(--d-ui) var(--ease-out),
+    background-size 0.55s var(--ease-out);
   font-size: clamp(28px, 0.8rem + 2.1vw, 48px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.04em;
-  transition: transform var(--d-ui) var(--ease-out);
 }
 /* a blue pen tick appears beside the active name */
 .title::before {
@@ -60,9 +66,27 @@
 }
 .row[data-active] .title {
   transform: translateX(0.5em);
+  background-size: 100% 100%;
 }
 .row[data-active] .title::before {
   transform: translateY(-50%) scaleX(1);
+}
+
+/* a strip of washi tape in the project's colour holds the top sheet down */
+.top::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  left: 50%;
+  width: 120px;
+  height: 30px;
+  margin-left: -60px;
+  background: var(--c, var(--sticky));
+  opacity: 0.88;
+  transform: rotate(-3deg);
+  box-shadow: 0 1px 2px rgba(18, 19, 23, 0.15);
+  clip-path: polygon(2% 0, 98% 4%, 100% 50%, 97% 100%, 3% 96%, 0 50%);
 }
 
 /* ---------- the stack of sheets ---------- */

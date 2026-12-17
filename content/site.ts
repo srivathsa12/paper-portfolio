@@ -16,7 +16,8 @@ export const site = {
     hint: "scroll to fold me",
   },
   // Shown big after the paper plane flies away, with one small line under it.
-  introStatement: "I build tools that teach, games that bounce, and pages you can poke at.",
+  // [square brackets] get a highlighter stroke, each in the next stationery colour.
+  introStatement: "I build [tools that teach], [games that bounce], and [pages you can poke at].",
   introMeta:
     "First-year B.Tech student, Computer Science (AI & ML), Newton School of Technology, Bengaluru.",
   // Used on the plain (no 3D) version and in search results.

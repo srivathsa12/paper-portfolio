@@ -76,7 +76,7 @@ export default function WorkStack() {
         onMouseLeave={() => (pointing.current = false)}
       >
         {projects.map((item, i) => (
-          <li key={item.slug} data-row={i} className={s.row} data-active={i === active || undefined}>
+          <li key={item.slug} data-row={i} className={s.row} data-active={i === active || undefined} style={{ "--c": item.color } as React.CSSProperties}>
             <Link
               href={`/work/${item.slug}`}
               className={s.link}
@@ -100,7 +100,7 @@ export default function WorkStack() {
         <div className={s.stack}>
           <div className={`${s.sheet} ${s.under2}`} />
           <div className={`${s.sheet} ${s.under1}`} />
-          <div ref={top} key={p.slug} className={`${s.sheet} ${s.top}`} onClick={(e) => open(p.slug, e)}>
+          <div ref={top} key={p.slug} className={`${s.sheet} ${s.top}`} style={{ "--c": p.color } as React.CSSProperties} onClick={(e) => open(p.slug, e)}>
             <p className={s.sheetKind}>
               {p.kind}, {p.year}
             </p>

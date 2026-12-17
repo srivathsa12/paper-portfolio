@@ -4,9 +4,7 @@
 
 import { site } from "@/content/site";
 import { projects } from "@/content/projects";
-import Image from "next/image";
 import WorkStack from "./WorkStack";
-import AboutFlight from "./AboutFlight";
 import ContactLetter from "./ContactLetter";
 import s from "./Sections.module.css";
 
@@ -59,73 +57,7 @@ export function Work() {
   );
 }
 
-export function About() {
-  const [before, after] = site.aboutStatement.split("{photo}");
-  return (
-    <section id="about" className={s.about} aria-labelledby="about-title" data-scene="crane" data-unfold>
-      <div className="wrap">
-        <h2 id="about-title" className={s.aboutLabel}>
-          About
-        </h2>
-
-        <p className={s.statement} data-ink>
-          {before.trim()}{" "}
-          <span className={s.chip}>
-            <Image src="/me/id-photo.webp" alt="" width={480} height={600} sizes="120px" />
-            <span className={`pen ${s.chipNote}`} aria-hidden="true">
-              that&rsquo;s me
-            </span>
-          </span>{" "}
-          {after.trim()}
-        </p>
-
-        <dl className={s.facts}>
-          {site.aboutFacts.map((f) => (
-            <div key={f.label} className={s.fact}>
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className={s.aboutGrid}>
-          <div className={s.aboutSide}>
-            <h3 className={s.flightTitle}>The flight so far</h3>
-            <figure className={s.polaroid}>
-              <Image src="/me/about-photo.webp" alt={`${site.name}, sitting in the college common room`} width={480} height={600} sizes="260px" />
-              <figcaption className="pen">college, 2026</figcaption>
-            </figure>
-          </div>
-
-          <div className={s.aboutMain}>
-            <AboutFlight>
-              <ol className={s.flight}>
-                {site.milestones.map((m) => (
-                  <li key={m.title} className={s.stop} data-stop>
-                    <p className={`pen ${s.when}`}>{m.when}</p>
-                    <h4 className={s.stopTitle}>{m.title}</h4>
-                    <p className={s.stopText}>{m.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </AboutFlight>
-
-            <div className={s.learning}>
-              <h3 className={s.learningTitle}>What I&rsquo;m learning now</h3>
-              <ul className={s.learnList}>
-                {site.learning.map((l) => (
-                  <li key={l} data-tick>
-                    {l}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+export { default as About } from "./about/About";
 
 export function Letter() {
   return (

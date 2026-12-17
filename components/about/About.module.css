@@ -1,0 +1,506 @@
+/* ============ About: my desk on a green cutting mat ============ */
+.about {
+  position: relative;
+  color: #f4f1e8;
+  background-color: var(--mat);
+  /* the mat's printed grid: 1 cm squares, a heavier line every 5 */
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size:
+    190px 190px,
+    190px 190px,
+    38px 38px,
+    38px 38px;
+  background-position: -1px -1px;
+  padding-block: clamp(80px, 9vw, 140px);
+  overflow: hidden;
+}
+/* the mat's 45° guide lines, printed faintly in one corner */
+.about::after {
+  content: "";
+  position: absolute;
+  right: -10%;
+  bottom: -30%;
+  width: 70%;
+  aspect-ratio: 1;
+  background: repeating-linear-gradient(45deg, transparent 0 75px, rgba(255, 255, 255, 0.08) 75px 76px);
+  pointer-events: none;
+}
+.inner {
+  position: relative;
+  z-index: 1;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 32px;
+}
+.title {
+  font-size: var(--t-h1);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: #fff;
+}
+.head .hint {
+  font-size: 24px;
+  color: var(--sticky);
+  transform: rotate(-2deg);
+}
+
+/* ---------- the desk: items are placed by --x/--y and can be dragged ---------- */
+.board {
+  position: relative;
+  height: clamp(760px, 64vw, 880px);
+  margin-top: clamp(32px, 4vw, 56px);
+  touch-action: pan-y;
+}
+.item {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--r));
+  color: var(--ink);
+  cursor: grab;
+  user-select: none;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 10px 22px -10px rgba(0, 0, 0, 0.45);
+  transition:
+    box-shadow 0.25s var(--ease-out),
+    scale 0.25s var(--ease-out);
+}
+.item:hover {
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 16px 30px -12px rgba(0, 0, 0, 0.5);
+}
+.item[data-lifted] {
+  cursor: grabbing;
+  scale: 1.04;
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.1),
+    0 36px 50px -20px rgba(0, 0, 0, 0.6);
+}
+.item img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* the note on lined paper */
+.note {
+  width: min(470px, 38%);
+  padding: 30px 34px 26px 64px;
+  background-color: #fffdf6;
+  background-image:
+    linear-gradient(90deg, transparent 46px, rgba(224, 67, 58, 0.4) 46px 47.5px, transparent 47.5px),
+    linear-gradient(transparent 33px, rgba(36, 69, 219, 0.18) 33px 34px);
+  background-size: 100% 100%, 100% 34px;
+  background-position: 0 0, 0 14px;
+  font-size: 19px;
+  line-height: 34px;
+}
+.note p + p {
+  margin-top: 10px;
+}
+.noteHello {
+  font-size: 30px;
+  line-height: 34px;
+  color: var(--pen);
+}
+.sign {
+  text-align: right;
+  font-size: 28px;
+  color: var(--pen);
+}
+/* the highlighter: swiped across when the note scrolls into view */
+.note mark {
+  color: inherit;
+  padding: 0 0.15em;
+  margin: 0 -0.1em;
+  background: linear-gradient(100deg, transparent 0.2em, var(--marker) 0.25em, var(--marker) calc(100% - 0.2em), transparent calc(100% - 0.15em)) no-repeat 0 60% / 0% 72%;
+  transition: background-size 0.9s var(--ease-out);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.note mark[data-on] {
+  background-size: 100% 72%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .note mark {
+    background-size: 100% 72%;
+  }
+}
+
+/* the ID card on its lanyard */
+.idcard {
+  width: 190px;
+  margin: 0;
+  padding: 0 0 14px;
+  border-radius: 12px;
+  background: #fbfaf6;
+  text-align: center;
+  overflow: visible;
+}
+.lanyard {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 26px;
+  height: 200px;
+  margin-left: -13px;
+  background: repeating-linear-gradient(0deg, var(--pen) 0 18px, #3557ee 18px 20px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.idTop {
+  display: block;
+  padding: 18px 10px 10px;
+  border-radius: 12px 12px 0 0;
+  background: var(--pen);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.idPhoto {
+  display: block;
+  width: 116px;
+  height: 145px;
+  margin: 12px auto 10px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.idcard figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.idcard strong {
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+/* the polaroid */
+.polaroid {
+  width: 230px;
+  margin: 0;
+  padding: 12px 12px 46px;
+  background: #fff;
+}
+.polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.polaroid figcaption {
+  position: absolute;
+  left: 16px;
+  bottom: 10px;
+  font-size: 21px;
+  color: var(--pen);
+}
+.tape {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 96px;
+  height: 28px;
+  margin-left: -48px;
+  background: rgba(255, 156, 192, 0.85);
+  transform: rotate(4deg);
+  clip-path: polygon(2% 0, 98% 6%, 100% 50%, 97% 100%, 3% 94%, 0 50%);
+}
+
+/* sticky notes */
+.sticky {
+  width: 170px;
+  min-height: 160px;
+  margin: 0;
+  padding: 26px 18px 18px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  background: var(--sticky);
+  /* the sticky strip at the top is a touch darker */
+  background-image: linear-gradient(rgba(0, 0, 0, 0.06) 0 18px, transparent 18px);
+}
+.sticky b {
+  font-weight: 700;
+}
+.yellow {
+  background-color: var(--sticky);
+}
+.pink {
+  background-color: var(--sticky-pink);
+}
+.mint {
+  background-color: var(--sticky-mint);
+}
+
+/* the GOA BUILDATHON ticket */
+.ticket {
+  display: flex;
+  width: 330px;
+  border-radius: 8px;
+  background: var(--tangerine);
+  color: #1a0d08;
+}
+.ticketMain {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  padding: 18px 20px;
+}
+.ticketMain strong {
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.ticketSmall {
+  font-size: 12px;
+  font-weight: 500;
+}
+.ticketStub {
+  display: grid;
+  place-content: center;
+  width: 76px;
+  border-left: 2px dashed rgba(26, 13, 8, 0.45);
+  font-family: var(--font-pen);
+  font-size: 20px;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotate(0deg);
+}
+
+/* a die-cut sticker of the pumpkin from Bounce Back */
+.sticker {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 16px 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 10px 22px -10px rgba(0, 0, 0, 0.45);
+}
+.sticker img {
+  width: 64px;
+  height: auto;
+  image-rendering: pixelated;
+}
+.sticker span {
+  font-family: var(--font-pen);
+  font-size: 17px;
+  color: var(--tangerine);
+}
+
+/* the yellow legal pad: what I'm learning now */
+.pad {
+  width: 340px;
+  padding: 22px 24px 20px 52px;
+  background-color: #fff3a8;
+  background-image:
+    linear-gradient(90deg, transparent 38px, rgba(224, 67, 58, 0.45) 38px 39.5px, transparent 39.5px),
+    linear-gradient(transparent 29px, rgba(36, 69, 219, 0.2) 29px 30px);
+  background-size: 100% 100%, 100% 30px;
+  background-position: 0 0, 0 6px;
+  font-size: 16px;
+  line-height: 30px;
+}
+.padTitle {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pad ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pad li {
+  position: relative;
+}
+.pad li::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 9px;
+  width: 13px;
+  height: 7px;
+  border-left: 2.5px solid var(--pen);
+  border-bottom: 2.5px solid var(--pen);
+  transform: rotate(-48deg);
+  transition: clip-path 0.45s var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pad li:not([data-on])::before {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* ---------- the flight so far: index cards on a dashed line ---------- */
+.flight {
+  margin-top: clamp(64px, 8vw, 120px);
+}
+.flightTitle {
+  font-size: var(--t-h2);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+.cards {
+  position: relative;
+  margin-top: 44px;
+  padding-top: 64px;
+}
+.path,
+.pathInk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24px;
+  height: 2px;
+}
+.path {
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.55) 50%, transparent 50%);
+  background-size: 12px 2px;
+}
+.pathInk {
+  background: var(--sticky);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.flightPlane {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  z-index: 2;
+}
+.cardList {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  padding: 26px 18px 22px;
+  background-color: #fffdf6;
+  background-image:
+    linear-gradient(var(--c) 0 10px, transparent 10px),
+    linear-gradient(transparent 27px, rgba(36, 69, 219, 0.14) 27px 28px);
+  background-size: 100% 100%, 100% 28px;
+  background-position: 0 0, 0 38px;
+  color: var(--ink);
+  transform: rotate(var(--r));
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.12),
+    0 12px 24px -12px rgba(0, 0, 0, 0.5);
+}
+.cardWhen {
+  font-size: 20px;
+  color: var(--pen);
+}
+.cardTitle {
+  margin-top: 6px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.cardText {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+/* a rubber stamp lands once the plane has passed */
+.stamp {
+  position: absolute;
+  right: 10px;
+  top: 14px;
+  padding: 2px 8px;
+  border: 2px solid var(--airmail-red);
+  border-radius: 4px;
+  color: var(--airmail-red);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.6);
+  transition:
+    opacity 0.2s,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.card[data-passed] .stamp {
+  opacity: 0.85;
+  transform: rotate(-12deg) scale(1);
+}
+
+/* ---------- smaller screens: a tidy pile, no dragging ---------- */
+@media (max-width: 1100px) {
+  .cardList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 26px;
+  }
+}
+@media (max-width: 860px) {
+  .board {
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 26px 18px;
+    padding-top: 8px;
+  }
+  .item {
+    position: relative;
+    left: auto;
+    top: auto;
+    cursor: default;
+  }
+  .note {
+    width: 100%;
+  }
+  .pad {
+    width: 100%;
+  }
+  .idcard {
+    margin-top: 60px;
+  }
+  .lanyard {
+    height: 60px;
+  }
+  .sticky {
+    width: calc(50% - 9px);
+    min-height: 130px;
+    font-size: 16px;
+  }
+  .polaroid {
+    width: 200px;
+  }
+  .ticket {
+    width: 100%;
+  }
+  .cardList {
+    grid-template-columns: 1fr;
+  }
+  .path,
+  .pathInk,
+  .flightPlane {
+    display: none;
+  }
+  .cards {
+    padding-top: 0;
+  }
+}

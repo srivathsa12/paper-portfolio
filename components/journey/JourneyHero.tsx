@@ -69,7 +69,17 @@ function Intro() {
   return (
     <div className={s.introInner}>
       <div className={s.introText}>
-        <p className={s.statement}>{site.introStatement}</p>
+        <p className={s.statement}>
+          {site.introStatement.split(/(\[[^\]]+\])/).map((part, i) =>
+            part.startsWith("[") ? (
+              <mark key={i} className={s.hl} data-hl>
+                {part.slice(1, -1)}
+              </mark>
+            ) : (
+              part
+            ),
+          )}
+        </p>
         <p className={s.meta}>{site.introMeta}</p>
       </div>
       <Trail />
@@ -119,6 +129,13 @@ export default function JourneyHero() {
         { autoAlpha: 0, y: 70 },
         { autoAlpha: 1, y: 0, duration: 0.06, ease: "power2.out" },
         0.835,
+      )
+      // then the highlighter swipes across the three phrases
+      .fromTo(
+        intro.current?.querySelectorAll("[data-hl]") ?? [],
+        { backgroundSize: "0% 70%" },
+        { backgroundSize: "100% 70%", duration: 0.03, stagger: 0.025, ease: "power2.out" },
+        0.88,
       );
 
     // The fold story: one line per fold, words rise into place as the crease

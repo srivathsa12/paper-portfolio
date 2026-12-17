@@ -282,3 +282,67 @@ export function PenLink({ progress, children }: { progress: RefObject<number>; c
     </Pickable>
   );
 }
+
+// ---------- a yellow sticky note with a tip ----------
+function makeStickyTexture() {
+  const S = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const draw = () => {
+    const { pen } = fonts();
+    g.fillStyle = "#ffd84a";
+    g.fillRect(0, 0, S, S);
+    g.fillStyle = "rgba(0,0,0,.06)";
+    g.fillRect(0, 0, S, 70);
+    g.fillStyle = "#1c2a8c";
+    g.font = `700 58px ${pen}`;
+    g.fillText("psst!", 44, 150);
+    g.font = `400 50px ${pen}`;
+    ["click the things", "on my desk to", "find your way"].forEach((t, i) => g.fillText(t, 44, 236 + i * 70));
+    g.strokeStyle = "#1c2a8c";
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(330, 452);
+    g.quadraticCurveTo(400, 470, 450, 430);
+    g.moveTo(450, 430);
+    g.lineTo(424, 428);
+    g.moveTo(450, 430);
+    g.lineTo(446, 455);
+    g.stroke();
+  };
+  draw();
+  fontsReady().then(() => {
+    draw();
+    tex.needsUpdate = true;
+  });
+  return tex;
+}
+
+export function TipSticky({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeStickyTexture);
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const away = THREE.MathUtils.smoothstep(progress.current ?? 0, 0.02, 0.12);
+    const x = 2.45 + away * 1.6;
+    if (Math.abs(g.position.x - x) > 1e-4) {
+      g.position.x = x;
+      markShadows();
+    }
+    g.visible = away < 0.99;
+  });
+  return (
+    <group ref={group} position={[2.45, 0.006, 1.45]} rotation={[0, 0.14, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <planeGeometry args={[0.72, 0.72]} />
+        <meshStandardMaterial map={map} roughness={0.8} />
+      </mesh>
+    </group>
+  );
+}

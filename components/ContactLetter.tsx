@@ -93,6 +93,14 @@ export default function ContactLetter() {
 
       {state === "writing" ? (
         <form ref={sheet} className={s.letter} onSubmit={send} noValidate data-letter>
+          <div className={s.stamp} aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+              <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
+              <path d="M11 13.2 21.5 3" />
+            </svg>
+            <span>Bengaluru</span>
+            <span>₹5</span>
+          </div>
           <p className={`pen ${s.dear}`}>Dear {site.shortName},</p>
           <label className="sr-only" htmlFor="message">
             Your message

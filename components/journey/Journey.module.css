@@ -118,6 +118,24 @@
   letter-spacing: -0.042em;
   text-wrap: balance;
 }
+/* highlighter strokes in the stationery colours */
+.hl {
+  color: inherit;
+  padding: 0 0.08em;
+  margin: 0 -0.04em;
+  background: linear-gradient(100deg, transparent 0.12em, var(--c) 0.16em, var(--c) calc(100% - 0.12em), transparent calc(100% - 0.08em)) no-repeat 0 70% / 100% 70%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.hl:nth-of-type(1) {
+  --c: var(--sticky);
+}
+.hl:nth-of-type(2) {
+  --c: var(--sticky-pink);
+}
+.hl:nth-of-type(3) {
+  --c: var(--sticky-mint);
+}
 .meta {
   max-width: 44ch;
   margin-top: 32px;

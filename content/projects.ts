@@ -9,6 +9,7 @@ export type Project = {
   title: string;
   year: string;
   kind: string; // one or two words, shown as a label
+  color: string; // its stationery colour: highlight, tape and hover wash
   fold: Fold; // the shape this sheet folds into
   short: string; // a few words, shown on the sheet in the Work list
   summary: string; // one sentence, shown on the project page
@@ -21,6 +22,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     slug: "llm-playground",
+    color: "#ffd84a",
     title: "LLM Playground",
     year: "2026",
     kind: "Teaching tool",
@@ -40,6 +42,7 @@ export const projects: Project[] = [
   },
   {
     slug: "llm-pipeline-explorer",
+    color: "#9ed0ff",
     title: "LLM Pipeline Explorer",
     year: "2026",
     kind: "Teaching tool",
@@ -59,6 +62,7 @@ export const projects: Project[] = [
   },
   {
     slug: "bounce-back",
+    color: "#ff6a3d",
     title: "Bounce Back",
     year: "2026",
     kind: "Game jam",
@@ -77,6 +81,7 @@ export const projects: Project[] = [
   },
   {
     slug: "particle-portfolio",
+    color: "#ff9cc0",
     title: "Particle portfolio",
     year: "2026",
     kind: "Web experiment",
@@ -96,6 +101,7 @@ export const projects: Project[] = [
   },
   {
     slug: "pocket",
+    color: "#8fe3c1",
     title: "Pocket",
     year: "2026",
     kind: "Web app",
@@ -113,6 +119,7 @@ export const projects: Project[] = [
   },
   {
     slug: "digital-detective",
+    color: "#c9b6ff",
     title: "The Digital Detective",
     year: "2026",
     kind: "Learning log",

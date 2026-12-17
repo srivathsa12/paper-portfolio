@@ -59,13 +59,6 @@ export default function Reveals() {
         });
       });
 
-      // Ticks are drawn on the "learning now" list one after another.
-      ScrollTrigger.batch("[data-tick]", {
-        start: "top 85%",
-        once: true,
-        onEnter: (items) => items.forEach((li, i) => setTimeout(() => (li as HTMLElement).setAttribute("data-on", ""), i * 160)),
-      });
-
       // 3. The letter unfolds: middle third first, then the top and bottom thirds
       const letter = document.querySelector("[data-letter]");
       if (letter) {

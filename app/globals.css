@@ -13,6 +13,16 @@
   --rule: rgba(18, 19, 23, 0.12);
 
   /* the desk at night (home hero) */
+  /* the stationery set: colours you'd find on a real desk */
+  --mat: #1e6a4c; /* green self-healing cutting mat */
+  --mat-deep: #165239;
+  --sticky: #ffd84a; /* yellow sticky note */
+  --sticky-pink: #ff9cc0;
+  --sticky-mint: #8fe3c1;
+  --tangerine: #ff6a3d; /* orange marker */
+  --sky: #9ed0ff;
+  --marker: rgba(255, 222, 40, 0.75); /* highlighter */
+  --airmail-red: #e0433a;
   --night: #17161a;
   --night-ink: #eeeae1;
   --night-ink-2: #a19d94;
