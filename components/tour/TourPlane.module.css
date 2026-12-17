@@ -1,0 +1,22 @@
+/* the tour plane flies in its own layer above the page (below the header) */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+.plane,
+.shadow {
+  position: absolute;
+  left: -28px;
+  top: -20px;
+  width: 56px;
+  height: 40px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.plane svg,
+.shadow svg {
+  display: block;
+}

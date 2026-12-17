@@ -410,3 +410,10 @@ html[data-surface="dark"] .frame-tag {
   z-index: 5;
   margin-top: -14svh;
 }
+
+/* when the tour plane is flying, it takes the place of the smaller planes
+   drawn in the intro and beside the work list */
+html[data-tour] [data-trail-plane],
+html[data-tour] [data-tour-marker] svg {
+  opacity: 0;
+}

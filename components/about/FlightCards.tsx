@@ -301,7 +301,7 @@ export default function FlightCards() {
           click the mat to make some wind
         </p>
       </div>
-      <div ref={area} className={a.scatter} data-no-crease>
+      <div ref={area} className={a.scatter} data-no-crease data-tour-flight>
         <svg className={a.trailLayer} aria-hidden="true">
           <path ref={trail} className={a.trail} />
         </svg>

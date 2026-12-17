@@ -81,7 +81,7 @@ export default function DeskBoard({ className, children }: { className?: string;
   }, []);
 
   return (
-    <div ref={board} className={className} data-no-crease>
+    <div ref={board} className={className} data-no-crease data-tour-desk>
       {children}
     </div>
   );

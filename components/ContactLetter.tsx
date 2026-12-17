@@ -37,6 +37,8 @@ export default function ContactLetter() {
       setState("sent");
     };
     const el = sheet.current;
+    // the tour plane resting on the stamp flies off with the letter
+    window.dispatchEvent(new Event("tour:letter-sent"));
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return open();
     gsap
       .timeline({ onComplete: open })
@@ -47,6 +49,7 @@ export default function ContactLetter() {
 
   const again = () => {
     setState("writing");
+    window.dispatchEvent(new Event("tour:letter-reset"));
     requestAnimationFrame(() => {
       if (sheet.current) gsap.fromTo(sheet.current, { autoAlpha: 0, y: 40, x: 0, rotation: 0, scale: 1, scaleX: 1, scaleY: 1 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" });
     });
@@ -93,7 +96,7 @@ export default function ContactLetter() {
 
       {state === "writing" ? (
         <form ref={sheet} className={s.letter} onSubmit={send} noValidate data-letter>
-          <div className={s.stamp} aria-hidden="true">
+          <div className={s.stamp} aria-hidden="true" data-tour-stamp>
             <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
               <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
               <path d="M11 13.2 21.5 3" />

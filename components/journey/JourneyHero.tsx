@@ -405,6 +405,7 @@ export default function JourneyHero() {
   return (
     <section
       ref={track}
+      data-tour-hero
       className={s.track}
       aria-labelledby="hero-title"
       data-scene="hero"

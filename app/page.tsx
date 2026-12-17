@@ -6,6 +6,7 @@
 
 import { Work, About, Letter } from "@/components/Sections";
 import JourneyHero from "@/components/journey/JourneyHero";
+import TourPlane from "@/components/tour/TourPlane";
 import SmoothScroll from "@/components/journey/SmoothScroll";
 import Reveals from "@/components/journey/Reveals";
 import s from "@/components/journey/Journey.module.css";
@@ -30,6 +31,7 @@ export default function Home() {
     <div className={s.desk}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />
       <SmoothScroll />
+      <TourPlane />
       <JourneyHero />
       <Work />
       <About />
