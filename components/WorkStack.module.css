@@ -8,13 +8,39 @@
 
 /* ---------- the list of names ---------- */
 .list {
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--rule);
 }
 .row {
+  position: relative;
   border-bottom: 1px solid var(--rule);
+}
+/* the active row gets a wash of its colour, swiped in from the left */
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0 -18px;
+  z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, transparent), transparent 80%);
+  border-radius: 6px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-out);
+}
+.row[data-active]::after {
+  transform: scaleX(1);
+}
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  color: var(--pen);
+  pointer-events: none;
+  transition: transform 0.7s cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 .link {
   display: flex;
@@ -69,7 +95,7 @@
   background-size: 100% 100%;
 }
 .row[data-active] .title::before {
-  transform: translateY(-50%) scaleX(1);
+  transform: translateY(-50%) scaleX(0);
 }
 
 /* a strip of washi tape in the project's colour holds the top sheet down */
@@ -91,10 +117,16 @@
 
 /* ---------- the stack of sheets ---------- */
 .stackWrap {
+  --tx: 0deg;
+  --ty: 0deg;
+  perspective: 1400px;
   position: sticky;
   top: max(96px, calc(50svh - 290px));
 }
 .stack {
+  transform: rotateX(var(--tx)) rotateY(var(--ty));
+  transition: transform 0.5s var(--ease-out);
+  transform-style: preserve-3d;
   position: relative;
   aspect-ratio: 210 / 260;
   max-width: 460px;
@@ -160,6 +192,9 @@
   .work {
     grid-template-columns: 1fr;
   }
+  .marker {
+    display: none;
+  }
   .link {
     padding-block: 20px;
   }
@@ -201,8 +236,8 @@
 }
 .counter {
   position: absolute;
-  right: 4px;
-  bottom: -40px;
+  right: 0;
+  top: -52px;
   font-size: 22px;
   color: var(--pen);
   transform: rotate(-3deg);

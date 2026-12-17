@@ -15,10 +15,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import DeskScene from "@/components/paper/DeskScene";
 import { setDeskLabel } from "@/components/paper/DeskObjects";
 import FoldStory from "./FoldStory";
-import { planeScreen } from "@/lib/planeScreen";
 
-// 0 before a, 1 after b, a straight ramp between
-const THREE_RANGE = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 import { daytimeNow, type Daytime } from "@/lib/daytime";
 import { Hero } from "@/components/Sections";
 import { site } from "@/content/site";
@@ -27,7 +24,8 @@ import s from "./Journey.module.css";
 gsap.registerPlugin(ScrollTrigger);
 
 function canDraw3D() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return false;
   try {
     const c = document.createElement("canvas");
     return !!(c.getContext("webgl2") || c.getContext("webgl"));
@@ -42,13 +40,37 @@ function setSurface(surface: "dark" | "desk" | "light") {
   document.documentElement.dataset.surface = surface;
 }
 
-// The blue-pen trail the plane left behind (drawn beside the intro).
+// The blue-pen trail beside the intro. As the highlighter swipes across the
+// statement, a small pen plane flies in along this route, drawing the dotted
+// trail behind it, loops once, and then keeps gently hovering.
+const TRAIL =
+  "M20 380 C 140 400, 230 330, 200 250 C 170 170, 90 210, 130 270 C 170 330, 330 300, 400 150";
 function Trail() {
   return (
     <svg className={s.trail} viewBox="0 0 520 420" aria-hidden="true">
+      <defs>
+        <mask
+          id="trail-drawn"
+          maskUnits="userSpaceOnUse"
+          x="-40"
+          y="-40"
+          width="600"
+          height="500"
+        >
+          <path
+            data-trail-mask
+            d={TRAIL}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+        </mask>
+      </defs>
       <path
         data-trail
-        d="M20 380 C 140 400, 230 330, 200 250 C 170 170, 90 210, 130 270 C 170 330, 330 300, 400 150"
+        d={TRAIL}
+        mask="url(#trail-drawn)"
         fill="none"
         stroke="var(--pen)"
         strokeWidth="3"
@@ -56,14 +78,16 @@ function Trail() {
         strokeDasharray="1 14"
       />
       <g data-trail-plane transform="translate(408 138) rotate(-58)">
-        <path
-          d="M0 -30 L-16 18 L0 6 L16 18 Z M0 -30 L0 6"
-          fill="none"
-          stroke="var(--pen)"
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
+        <g className={s.hover}>
+          <path
+            d="M0 -30 L-16 18 L0 6 L16 18 Z M0 -30 L0 6"
+            fill="none"
+            stroke="var(--pen)"
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </g>
       </g>
     </svg>
   );
@@ -138,91 +162,191 @@ export default function JourneyHero() {
       .fromTo(
         intro.current?.querySelectorAll("[data-hl]") ?? [],
         { backgroundSize: "0% 70%" },
-        { backgroundSize: "100% 70%", duration: 0.03, stagger: 0.025, ease: "power2.out" },
+        {
+          backgroundSize: "100% 70%",
+          duration: 0.03,
+          stagger: 0.025,
+          ease: "power2.out",
+        },
         0.88,
       );
 
-    // The fold story: one line per fold, and each line moves the way its fold does.
-    //   1. the top corners fold down   -> words flip down from above, hinged at the top
-    //   2. the edges fold in            -> words slide out from under the paper, from the right
-    //   3. the sheet folds in half      -> words turn over like a page, hinged on the left
-    //   4. the wings open               -> words fan out from the middle, then trail the plane
+    // The fold story, choreographed to the real folds of the paper.
+    // The paper's fold k runs from FOLD_START + k*STEP to the next step (see
+    // PaperPlane). For each fold: its line arrives as the fold begins, its
+    // diagram's arrow draws while the paper moves and the flap settles as the
+    // fold completes, and the line leaves just before the next fold starts.
     const FOLD_START = 0.06;
-    const FOLD_STEP = (0.72 - FOLD_START) / 4;
-    const lines = Array.from(track.current?.querySelectorAll<HTMLElement>("[data-story-line]") ?? []);
-    const IN = FOLD_STEP * 0.42;
-    const OUT = FOLD_STEP * 0.26;
-    const moves: [gsap.TweenVars, gsap.TweenVars, gsap.TweenVars][] = [
-      // from, to, out
+    const STEP = (0.72 - FOLD_START) / 4;
+    const lines = Array.from(
+      track.current?.querySelectorAll<HTMLElement>("[data-story-line]") ?? [],
+    );
+    const motions: [gsap.TweenVars, gsap.TweenVars][] = [
+      // 1. top corners fold down: words flip down from above, hinged at the top
       [
-        { rotationX: -95, yPercent: -30, transformOrigin: "50% 0%", autoAlpha: 0 },
-        { rotationX: 0, yPercent: 0, autoAlpha: 1 },
-        { rotationX: 95, yPercent: 20, autoAlpha: 0, transformOrigin: "50% 100%" },
+        { rotationX: -90, y: -20, transformOrigin: "50% 0%", autoAlpha: 0 },
+        { rotationX: 70, y: 16, transformOrigin: "50% 100%", autoAlpha: 0 },
       ],
+      // 2. edges fold in: words slide out from the paper's side, from the right
       [
-        { xPercent: 140, skewX: -18, autoAlpha: 0 },
-        { xPercent: 0, skewX: 0, autoAlpha: 1 },
-        { xPercent: -130, skewX: 14, autoAlpha: 0 },
+        { x: 90, skewX: -14, autoAlpha: 0 },
+        { x: -70, skewX: 10, autoAlpha: 0 },
       ],
+      // 3. folded in half: words turn over like a page, hinged on the left
       [
-        { rotationY: -105, transformOrigin: "0% 50%", autoAlpha: 0 },
-        { rotationY: 0, autoAlpha: 1 },
-        { rotationY: 105, transformOrigin: "100% 50%", autoAlpha: 0 },
+        { rotationY: -100, transformOrigin: "0% 50%", autoAlpha: 0 },
+        { rotationY: 90, transformOrigin: "100% 50%", autoAlpha: 0 },
       ],
+      // 4. wings open: words fan out from the middle
       [
-        { scale: 0.2, rotation: (i: number) => (i % 2 ? 22 : -22), y: 40, autoAlpha: 0 },
-        { scale: 1, rotation: 0, y: 0, autoAlpha: 1 },
+        {
+          scale: 0.3,
+          rotation: (i: number) => (i % 2 ? 18 : -18),
+          y: 30,
+          autoAlpha: 0,
+        },
         {},
       ],
     ];
     lines.forEach((line, i) => {
       const words = line.querySelectorAll("[data-story-word]");
-      const count = line.querySelector("[data-story-count]");
-      const at = FOLD_START + i * FOLD_STEP + (i === 0 ? 0.045 : 0);
-      const [from, to, out] = moves[i] ?? moves[0];
-      tl.set(line, { autoAlpha: 1 }, at - 0.005)
-        .fromTo(words, from, { ...to, duration: IN, stagger: FOLD_STEP * 0.05, ease: "power3.out" }, at)
-        .fromTo(count, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: FOLD_STEP * 0.25, ease: "power2.out" }, at);
+      const step = line.querySelector(":scope > div");
+      const arrows = line.querySelectorAll("[data-d-arrow]");
+      const flap = line.querySelector("[data-d-flap]");
+      const after = line.querySelector("[data-d-after]");
+      const a0 = FOLD_START + i * STEP + (i === 0 ? 0.025 : 0); // the first waits for the desk to clear
+      const [from, out] = motions[i] ?? motions[0];
+
+      tl.set(line, { autoAlpha: 1 }, a0)
+        // the step diagram arrives first, then the words, one after another
+        .fromTo(
+          step,
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: STEP * 0.18, ease: "power2.out" },
+          a0,
+        )
+        .fromTo(
+          words,
+          from,
+          {
+            rotationX: 0,
+            rotationY: 0,
+            rotation: 0,
+            x: 0,
+            y: 0,
+            skewX: 0,
+            scale: 1,
+            autoAlpha: 1,
+            duration: STEP * 0.3,
+            stagger: STEP * 0.06,
+            ease: "power3.out",
+          },
+          a0 + STEP * 0.06,
+        )
+        // the diagram moves with the real paper
+        .fromTo(
+          arrows,
+          { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, duration: STEP * 0.7, ease: "none" },
+          FOLD_START + i * STEP,
+        )
+        .to(
+          flap,
+          { opacity: 0, duration: STEP * 0.45, ease: "none" },
+          FOLD_START + i * STEP + STEP * 0.4,
+        )
+        .to(
+          after,
+          { opacity: 1, duration: STEP * 0.45, ease: "none" },
+          FOLD_START + i * STEP + STEP * 0.4,
+        );
+
       if (i < lines.length - 1) {
-        tl.to(words, { ...out, duration: OUT, stagger: FOLD_STEP * 0.035, ease: "power2.in" }, at + FOLD_STEP * 0.74)
-          .to(count, { autoAlpha: 0, duration: FOLD_STEP * 0.2 }, at + FOLD_STEP * 0.76)
-          .set(line, { autoAlpha: 0 }, at + FOLD_STEP * 1.02);
+        const leave = FOLD_START + (i + 1) * STEP - STEP * 0.16;
+        tl.to(
+          words,
+          {
+            ...out,
+            duration: STEP * 0.14,
+            stagger: STEP * 0.02,
+            ease: "power2.in",
+          },
+          leave,
+        )
+          .to(
+            step,
+            { autoAlpha: 0, y: -10, duration: STEP * 0.12 },
+            leave + STEP * 0.04,
+          )
+          .set(line, { autoAlpha: 0 }, leave + STEP * 0.17);
+      } else {
+        // "then let it fly.": as the plane takes off up and to the right, the
+        // words are caught in its wake and drift away down and to the left,
+        // the word nearest the plane first. They never cross its path.
+        tl.to(step, { autoAlpha: 0, x: -30, duration: 0.03 }, 0.725).to(
+          Array.from(words).reverse(),
+          {
+            x: (k: number) => -60 - k * 30,
+            y: (k: number) => 50 + k * 18,
+            rotation: (k: number) => -8 - k * 5,
+            autoAlpha: 0,
+            duration: 0.05,
+            stagger: 0.012,
+            ease: "power2.in",
+          },
+          0.728,
+        );
       }
     });
 
-    // The last line, "then let it fly.", trails behind the plane once it takes off:
-    // it chases a point just behind the plane's tail, a little late, like a banner.
-    const last = lines[lines.length - 1];
-    const trail = { x: 0, y: 0, on: false };
-    const follow = () => {
-      if (!last) return;
-      const p = progress.current;
-      const flying = THREE_RANGE(p, 0.72, 0.76);
-      if (flying <= 0 || !planeScreen.ready) {
-        if (trail.on) {
-          gsap.set(last, { x: 0, y: 0, rotation: 0 });
-          trail.on = false;
-        }
+    // One smoothed progress drives everything (paper, camera, words), so the
+    // text and the folding stay locked together instead of drifting apart.
+    const target = { value: 0, smooth: 0 };
+    const glide = () => {
+      if (target.smooth === target.value) return;
+      const dt = Math.min(gsap.ticker.deltaRatio() / 60, 0.1);
+      const next =
+        target.smooth +
+        (target.value - target.smooth) * (1 - Math.exp(-5 * dt));
+      if (Math.abs(next - target.smooth) < 1e-5 && next !== target.value)
         return;
-      }
-      const box = last.getBoundingClientRect();
-      const stageBox = track.current!.querySelector<HTMLElement>("[data-stage]")!.getBoundingClientRect();
-      // where the line sits with no offset
-      const restX = box.left - stageBox.left - trail.x;
-      const restY = box.top - stageBox.top - trail.y;
-      const wantX = planeScreen.x - box.width - 70 - restX;
-      const wantY = planeScreen.y + 40 - restY;
-      if (!trail.on) {
-        trail.x = 0;
-        trail.y = 0;
-        trail.on = true;
-      }
-      const k = 0.12;
-      trail.x += (wantX * flying - trail.x) * k;
-      trail.y += (wantY * flying - trail.y) * k;
-      gsap.set(last, { x: trail.x, y: trail.y, rotation: -10 * flying, autoAlpha: 1 - THREE_RANGE(p, 0.8, 0.84) });
+      target.smooth =
+        Math.abs(target.value - next) < 1e-5 ? target.value : next;
+      show(target.smooth);
     };
-    gsap.ticker.add(follow);
+
+    // The intro's pen plane flies its dotted route while the highlighter swipes.
+    const trail = track.current?.querySelector<SVGPathElement>("[data-trail]");
+    const trailMask =
+      track.current?.querySelector<SVGPathElement>("[data-trail-mask]");
+    const trailPlane =
+      track.current?.querySelector<SVGGElement>("[data-trail-plane]");
+    if (trail && trailMask && trailPlane) {
+      const L = trail.getTotalLength();
+      trailMask.style.strokeDasharray = `${L} ${L}`;
+      const fly = { t: 0 };
+      const put = () => {
+        const at = Math.max(1, fly.t * L);
+        const pt = trail.getPointAtLength(at);
+        const back = trail.getPointAtLength(Math.max(0, at - 3));
+        // the plane drawing points "up" (nose at -y), so add 90°
+        const angle =
+          (Math.atan2(pt.y - back.y, pt.x - back.x) * 180) / Math.PI + 90;
+        trailPlane.setAttribute(
+          "transform",
+          `translate(${pt.x} ${pt.y}) rotate(${angle})`,
+        );
+        trailMask.style.strokeDashoffset = String(L * (1 - fly.t));
+        if (fly.t >= 0.999) trailPlane.dataset.landed = "";
+        else delete trailPlane.dataset.landed;
+      };
+      put();
+      tl.to(
+        fly,
+        { t: 1, duration: 0.09, ease: "power1.inOut", onUpdate: put },
+        0.855,
+      );
+    }
 
     const show = (p: number) => {
       progress.current = p;
@@ -234,9 +358,10 @@ export default function JourneyHero() {
       show(Number(fixed));
       return () => {
         tl.kill();
-        gsap.ticker.remove(follow);
       };
     }
+
+    gsap.ticker.add(glide);
 
     const onScreen = ScrollTrigger.create({
       trigger: track.current,
@@ -249,16 +374,18 @@ export default function JourneyHero() {
       trigger: track.current,
       start: "top top",
       end: "bottom bottom",
-      onUpdate: (self) => show(self.progress),
+      onUpdate: (self) => (target.value = self.progress),
       onLeave: () => setSurface("light"),
       onEnterBack: () => setSurface(deskSurface),
     });
+    target.value = target.smooth = st.progress;
+    show(st.progress);
     show(st.progress);
 
     return () => {
       st.kill();
       onScreen.kill();
-      gsap.ticker.remove(follow);
+      gsap.ticker.remove(glide);
       tl.kill();
       setSurface("light");
     };
@@ -276,7 +403,12 @@ export default function JourneyHero() {
   }
 
   return (
-    <section ref={track} className={s.track} aria-labelledby="hero-title" data-scene="hero">
+    <section
+      ref={track}
+      className={s.track}
+      aria-labelledby="hero-title"
+      data-scene="hero"
+    >
       {/* The name is printed on the 3D paper; this heading is for screen readers and search engines. */}
       <h1 id="hero-title" className="sr-only">
         {site.name}, {site.role}. {site.sheet.line}
@@ -294,7 +426,11 @@ export default function JourneyHero() {
             onCreated={() => {
               // wait for the fonts (they're printed on the paper) and two drawn frames
               document.fonts.ready.then(() =>
-                requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setReady(true), 250))),
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() =>
+                    setTimeout(() => setReady(true), 250),
+                  ),
+                ),
               );
             }}
             aria-hidden="true"
@@ -318,7 +454,11 @@ export default function JourneyHero() {
         )}
         <span ref={setDeskLabel} className="desk-label" aria-hidden="true" />
         {mode === "3d" && <FoldStory />}
-        <div className={s.loader} data-done={ready || undefined} aria-hidden="true">
+        <div
+          className={s.loader}
+          data-done={ready || undefined}
+          aria-hidden="true"
+        >
           <svg viewBox="0 0 220 40" className={s.loaderLine}>
             <path d="M6 24 C 50 6, 80 34, 120 18 S 190 10, 214 22" />
           </svg>

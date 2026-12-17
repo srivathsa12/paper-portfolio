@@ -401,7 +401,7 @@ html[data-surface="dark"] .frame-tag {
 .desk #work {
   z-index: 3;
   /* slides up over the intro while the hero is still pinned */
-  margin-top: -38svh;
+  margin-top: -44svh;
 }
 .desk #about {
   z-index: 4;

@@ -23,6 +23,41 @@ export default function WorkStack() {
   const first = useRef(true);
   const prev = useRef(0);
   const stack = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLLIElement>(null);
+  const tilt = useRef<HTMLDivElement>(null);
+
+  // move the plane marker to the active row
+  useEffect(() => {
+    const row = list.current?.querySelector<HTMLElement>(`[data-row="${active}"] .${s.title}`);
+    const m = marker.current;
+    if (!row || !m || !list.current) return;
+    const y = row.getBoundingClientRect().top - list.current.getBoundingClientRect().top + row.offsetHeight / 2 - 15;
+    m.style.transform = `translate(-46px, ${y}px) rotate(${active % 2 ? 8 : -8}deg)`;
+  }, [active]);
+
+  // the stack leans towards the pointer, as if you were lifting its corner
+  useEffect(() => {
+    const el = tilt.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const b = el.getBoundingClientRect();
+      const x = (e.clientX - b.left) / b.width - 0.5;
+      const y = (e.clientY - b.top) / b.height - 0.5;
+      el.style.setProperty("--tx", `${(-y * 8).toFixed(2)}deg`);
+      el.style.setProperty("--ty", `${(x * 10).toFixed(2)}deg`);
+    };
+    const leave = () => {
+      el.style.setProperty("--tx", "0deg");
+      el.style.setProperty("--ty", "0deg");
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, []);
   const pointing = useRef(false); // true while the mouse is over the list
   const router = useRouter();
 
@@ -146,6 +181,13 @@ export default function WorkStack() {
         onMouseEnter={() => (pointing.current = true)}
         onMouseLeave={() => (pointing.current = false)}
       >
+        {/* a small pen plane glides down the list to the project you're on */}
+        <li className={s.marker} aria-hidden="true" ref={marker}>
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+            <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
+            <path d="M11 13.2 21.5 3" />
+          </svg>
+        </li>
         {projects.map((item, i) => (
           <li
             key={item.slug}
@@ -173,7 +215,7 @@ export default function WorkStack() {
         ))}
       </ol>
 
-      <div className={s.stackWrap} aria-hidden="true">
+      <div ref={tilt} className={s.stackWrap} aria-hidden="true">
         <div ref={stack} className={s.stack}>
           <div className={s.deal} data-deal>
             <div className={`${s.sheet} ${s.under2}`} />

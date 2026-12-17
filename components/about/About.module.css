@@ -357,15 +357,28 @@
 }
 .cards {
   position: relative;
-  margin-top: 44px;
-  padding-top: 92px;
+  margin-top: 24px;
+  padding-top: 150px;
 }
-/* the wavy flight path above the cards */
-.wave {
+
+/* the route through the scattered cards: one layer under them, one over */
+.scatter {
+  position: relative;
+  height: 620px;
+  margin-top: 36px;
+}
+.route {
   position: absolute;
   left: 0;
   top: 0;
   overflow: visible;
+  pointer-events: none;
+}
+.routeUnder {
+  z-index: 0;
+}
+.routeOver {
+  z-index: 2;
 }
 .waveDots,
 .waveInk {
@@ -377,18 +390,25 @@
   stroke-width: 2.5;
   stroke-dasharray: 0.1 11;
 }
+/* the yellow line drawn behind the plane: a solid stroke cut to length */
 .waveInk {
   stroke: var(--sticky);
   stroke-width: 3.5;
-  stroke-dasharray: 7 7;
+  stroke-dasharray: 0 100000;
 }
 .cardList {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 18px;
+  position: relative;
+  z-index: 1;
+  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.cardList .card {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 18%;
 }
 .card {
   position: relative;
@@ -447,12 +467,7 @@
 }
 
 /* ---------- smaller screens: a tidy pile, no dragging ---------- */
-@media (max-width: 1100px) {
-  .cardList {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 26px;
-  }
-}
+
 @media (max-width: 860px) {
   .board {
     height: auto;
@@ -496,6 +511,19 @@
   }
   .wave {
     display: none;
+  }
+  .scatter {
+    height: auto;
+  }
+  .cardList .card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+  }
+  .cardList {
+    display: grid;
+    gap: 18px;
   }
   .cards {
     padding-top: 0;

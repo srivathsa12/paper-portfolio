@@ -13,9 +13,7 @@ import { PLANE, SHEET_W, SHEET_H, planFolds, foldPaper } from "@/lib/fold";
 import { makePaperTexture, type Print } from "./paperTexture";
 import { markShadows } from "@/lib/shadows";
 import { paperFiber } from "./fiber";
-import { planeScreen } from "@/lib/planeScreen";
 
-const PROJ = new THREE.Vector3();
 
 export type { Print };
 
@@ -83,8 +81,9 @@ export default function PaperPlane({
     const g = group.current;
     if (!geometry || !g) return;
 
-    // Follow the scroll smoothly instead of jumping.
-    smooth.current = THREE.MathUtils.damp(smooth.current, progress.current ?? 0, 5, delta);
+    // On the desk the page already smooths the scroll (JourneyHero), so the paper
+    // follows it exactly and stays in step with the words; elsewhere, smooth here.
+    smooth.current = pose === "desk" ? (progress.current ?? 0) : THREE.MathUtils.damp(smooth.current, progress.current ?? 0, 5, delta);
     const p = smooth.current;
     const t = state.clock.elapsedTime;
     const desk = pose === "desk";
@@ -131,14 +130,6 @@ export default function PaperPlane({
     } else {
       const float = (1 - turn) * Math.sin(t * 0.8) * 0.04;
       g.position.set(fly * 7 + turn * 0.4, float + fly * 1.6 + Math.sin(fly * Math.PI) * 0.4, -fly * 3);
-    }
-    // tell the page where the plane's nose is on screen (for the trailing text)
-    if (desk) {
-      const v = PROJ.set(0, 0, 0);
-      g.localToWorld(v).project(state.camera);
-      planeScreen.x = ((v.x + 1) / 2) * state.size.width;
-      planeScreen.y = ((1 - v.y) / 2) * state.size.height;
-      planeScreen.ready = true;
     }
   });
 

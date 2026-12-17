@@ -1,7 +1,7 @@
 /* ---------- The hero: a tall scroll track with a sticky stage ---------- */
 .track {
   position: relative;
-  height: 460svh;
+  height: 540svh;
   background: var(--night);
 }
 .stage {
@@ -96,6 +96,28 @@
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
+/* once it has flown its route, the pen plane keeps hovering, like it's waiting */
+.hover {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-landed] .hover {
+  animation: hover 3.2s ease-in-out infinite;
+}
+@keyframes hover {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(0, -9px) rotate(-5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-landed] .hover {
+    animation: none;
+  }
+}
 .trail {
   width: 100%;
   max-width: 460px;
@@ -179,12 +201,65 @@
   margin: 0;
   visibility: hidden;
 }
+/* the origami-instruction step: a small diagram and its number */
+.step {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.diagram {
+  flex: none;
+  overflow: visible;
+}
+.diagram path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dOutline {
+  stroke: var(--night-ink);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+.dFlap {
+  fill: rgba(157, 176, 255, 0.16) !important;
+}
+.dAfter {
+  fill: rgba(157, 176, 255, 0.42) !important;
+  stroke: #9db0ff;
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.dFold {
+  stroke: #9db0ff;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.dArrow {
+  stroke: var(--sticky);
+  stroke-width: 2.6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  marker-end: none;
+}
 .storyCount {
   display: block;
-  margin-bottom: 14px;
   font-size: 22px;
+  color: #9db0ff;
+}
+.stage[data-time="day"] .dOutline {
+  stroke: var(--ink);
+}
+.stage[data-time="day"] .dFold,
+.stage[data-time="day"] .dAfter {
+  stroke: var(--pen);
+}
+.stage[data-time="day"] .dArrow {
+  stroke: var(--tangerine);
+}
+.stage[data-time="day"] .storyCount {
   color: var(--pen);
-  filter: brightness(1.6);
 }
 .storyText {
   display: block;
@@ -199,9 +274,7 @@
 .stage[data-time="day"] .storyText {
   color: var(--ink);
 }
-.stage[data-time="day"] .storyCount {
-  filter: none;
-}
+
 .storyMask {
   display: inline-block;
   /* room for descenders and the tilt */
@@ -228,6 +301,9 @@
   }
   .storyCount {
     font-size: 18px;
-    margin-bottom: 8px;
+  }
+  .diagram {
+    width: 52px;
+    height: 73px;
   }
 }
