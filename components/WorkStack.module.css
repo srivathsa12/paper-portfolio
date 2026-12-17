@@ -21,7 +21,9 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  padding: clamp(18px, 2.2vw, 28px) 0;
+  /* tall rows on desktop: the list must be much taller than the paper stack,
+     so the stack can stay pinned while you scroll through every name */
+  padding: clamp(28px, 3.6vw, 52px) 0;
   color: #8e9097;
   text-decoration: none;
   transition: color var(--d-ui) var(--ease-out);
@@ -133,6 +135,9 @@
 @media (max-width: 860px) {
   .work {
     grid-template-columns: 1fr;
+  }
+  .link {
+    padding-block: 20px;
   }
   .stackWrap {
     display: none;

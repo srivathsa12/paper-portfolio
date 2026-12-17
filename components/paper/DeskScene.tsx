@@ -8,12 +8,14 @@ import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
 import { IdCard, PaperStack, PenLink } from "./DeskObjects";
+import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
+import { takeShadowsDirty } from "@/lib/shadows";
 
 // Two looks for the same desk. The home page picks one from the time in Bengaluru.
 const LOOKS = {
-  night: { sky: "#17161a", desk: "#26242a", fleck: 0.035, hemi: 0.32, lamp: 3.3, lampColor: "#fff8ef", shadow: 0.72 },
-  day: { sky: "#e4ded2", desk: "#d6c8ae", fleck: 0.07, hemi: 1.15, lamp: 2.0, lampColor: "#fffaf0", shadow: 0.42 },
+  night: { sky: "#17161a", desk: "#26242a", fleck: 0.035, hemi: 0.26, lamp: 3.1, lampColor: "#fff8ef", shadow: 0.72, env: 0.22 },
+  day: { sky: "#e4ded2", desk: "#d6c8ae", fleck: 0.07, hemi: 1.0, lamp: 1.9, lampColor: "#fffaf0", shadow: 0.42, env: 0.5 },
 };
 
 // A dark desk surface with a fine, almost invisible grain.
@@ -69,8 +71,9 @@ function SoftShadow({ progress }: { progress: RefObject<number> }) {
 
 // A plain ballpoint pen: white body, blue cap with a clip, blue end plug.
 function Pen() {
-  const white = <meshStandardMaterial color="#f2f1ec" roughness={0.35} />;
-  const blue = <meshStandardMaterial color="#2445db" roughness={0.4} />;
+  // glossy plastic: a clear coat catches the lamp
+  const white = <meshPhysicalMaterial color="#f2f1ec" roughness={0.38} clearcoat={0.8} clearcoatRoughness={0.18} />;
+  const blue = <meshPhysicalMaterial color="#2445db" roughness={0.42} clearcoat={0.7} clearcoatRoughness={0.2} />;
   return (
     <group>
       {/* everything is built along the x axis, lying on the desk */}
@@ -105,23 +108,38 @@ function Pen() {
   );
 }
 
+// Shadows are expensive: draw them only when something moved this frame.
+function ShadowSync() {
+  useFrame(({ gl }) => {
+    gl.shadowMap.autoUpdate = false;
+    if (takeShadowsDirty()) gl.shadowMap.needsUpdate = true;
+  });
+  return null;
+}
+
 // Keeps the camera framing the sheet on any screen shape, with a slight
 // drift towards the mouse so the desk feels real.
-function CameraRig() {
+function CameraRig({ progress }: { progress: RefObject<number> }) {
   const target = new THREE.Vector3(0.1, 0, 0.3);
+  const phoneTarget = new THREE.Vector3(-0.3, 0, 0.3); // on phones, centre the sheet itself
   useFrame(({ camera, size, pointer, scene }, delta) => {
     const aspect = size.width / size.height;
-    const distance = Math.max(1, 1.55 / aspect); // move back on tall, narrow screens
+    // once folding starts, the camera pans so the paper moves right and the
+    // words of the fold story have the left half of the screen
+    const pan = aspect < 0.8 ? 0 : -0.95 * THREE.MathUtils.smoothstep(progress.current ?? 0, 0.015, 0.1);
+    // move back on tall, narrow screens, but keep the sheet big on phones (the side objects may crop)
+    const distance = Math.max(1, aspect < 0.8 ? 1.0 / aspect : 1.55 / aspect);
     // the fog moves back with the camera, so the desk never disappears into it
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.near = 7 * distance;
       scene.fog.far = 13 * distance;
     }
-    const want = new THREE.Vector3(pointer.x * 0.35, 6.4 * distance, 3.3 * distance + pointer.y * -0.25);
+    const want = new THREE.Vector3((aspect < 0.8 ? -0.4 : pan) + pointer.x * 0.35, 6.4 * distance, 3.3 * distance + pointer.y * -0.25);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, want.x, 3, delta);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, want.y, 3, delta);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, want.z, 3, delta);
-    camera.lookAt(target);
+    const base = aspect < 0.8 ? phoneTarget : target;
+    camera.lookAt(base.x + pan, base.y, base.z);
   });
   return null;
 }
@@ -147,7 +165,7 @@ export default function DeskScene({
     <>
       <color attach="background" args={[look.sky]} />
       <fog attach="fog" args={[look.sky, 7, 13]} />
-      <CameraRig />
+      <CameraRig progress={progress} />
 
       {/* soft fill so shadows are never pure black */}
       <hemisphereLight args={["#f3f0ff", "#0d0c10", look.hemi]} />
@@ -178,6 +196,12 @@ export default function DeskScene({
         <meshStandardMaterial map={desk} roughness={0.92} metalness={0} />
       </mesh>
 
+      {/* soft studio reflections (made here, nothing downloaded): the lamp and a window */}
+      <Environment resolution={128} environmentIntensity={look.env}>
+        <Lightformer form="rect" intensity={3} color={look.lampColor} position={[-3, 5, 1]} scale={[3, 2, 1]} />
+        <Lightformer form="rect" intensity={1.2} color="#dfe6ff" position={[4, 3, -3]} scale={[4, 3, 1]} />
+      </Environment>
+
       <SoftShadow progress={progress} />
       <PenLink progress={progress}>
         <Pen />
@@ -185,6 +209,8 @@ export default function DeskScene({
       <IdCard progress={progress} />
       <PaperStack progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />
+      {/* last, so it sees everything that moved this frame */}
+      <ShadowSync />
     </>
   );
 }

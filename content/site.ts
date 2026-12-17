@@ -22,8 +22,22 @@ export const site = {
   // Used on the plain (no 3D) version and in search results.
   intro:
     "B.Tech Computer Science (AI & ML) student at Newton School of Technology, S-VYASA University, Bengaluru. I build small tools that teach, games that bounce, and pages you can poke at.",
-  about: [
-    "I'm a first-year student in Bengaluru, originally from Hyderabad. I learn by building: if I can show how something works on one page, I understand it.",
+  // The big statement at the top of About. {photo} marks where your photo sits in the line.
+  aboutStatement:
+    "I'm Srivathsa, {photo} a first-year student in Bengaluru who learns by building. If I can explain something on one page, I understand it. Right now, that something is AI.",
+  // The four facts under it, set out like the title block of a drawing.
+  aboutFacts: [
+    { label: "Studying", value: "B.Tech CS, AI & ML" },
+    { label: "At", value: "Newton School of Technology" },
+    { label: "Based in", value: "Bengaluru, from Hyderabad" },
+    { label: "Part of", value: "The college AI & ML club" },
+  ],
+  // Told while the sheet folds into a plane, one line per fold.
+  foldStory: [
+    "Every project starts as a flat idea.",
+    "I fold it, one crease at a time,",
+    "test that every edge holds,",
+    "then let it fly.",
   ],
   // The About section is a flight path. Newest stop last.
   milestones: [

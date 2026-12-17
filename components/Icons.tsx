@@ -16,48 +16,59 @@ const base = {
 };
 
 // The logo: a folded paper plane, its centre fold in blue ink.
+// On hover (see Header.module.css) the plane hops forward and leaves a dashed trail.
 export function PlaneMark({ className }: P) {
   return (
-    <svg {...base} className={className}>
-      <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
-      <path d="M11 13.2 21.5 3" stroke="var(--pen)" />
-      <path d="M11 13.2 9.6 18.6 12.6 15.6" />
+    <svg {...base} className={className} overflow="visible">
+      <path className="mark-trail" d="M-6 24 C -2 18, 2 19, 5 15" stroke="var(--pen)" strokeDasharray="2 3" />
+      <g className="mark-plane">
+        <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
+        <path d="M11 13.2 21.5 3" stroke="var(--pen)" />
+        <path d="M11 13.2 9.6 18.6 12.6 15.6" />
+      </g>
     </svg>
   );
 }
 
-// "Lay it flat": a flat sheet with ruled lines.
-export function FlatIcon({ className }: P) {
+// One icon for "Lay it flat" / "Fold it back": a sheet whose right half
+// folds over on hover (flat view) or opens out (folded view).
+export function SheetFoldIcon({ className, folded }: P & { folded?: boolean }) {
   return (
-    <svg {...base} className={className}>
-      <rect x="4.5" y="3.5" width="15" height="17" rx="1.2" />
-      <path d="M8 8.5h8M8 12h8M8 15.5h5" />
+    <svg {...base} className={className} data-folded={folded || undefined}>
+      <path d="M4.5 3.5h7.5v17H4.5z" />
+      <path d="M7 8h3M7 11.5h3M7 15h2" strokeWidth="1.3" />
+      <g className="fold-flap">
+        <path d="M12 3.5h7.5v17H12z" fill="var(--paper-hi)" />
+        <path d="M14.5 8h3M14.5 11.5h3" strokeWidth="1.3" />
+      </g>
     </svg>
   );
 }
 
-// "Fold it back": a sheet folded like a map.
-export function FoldIcon({ className }: P) {
-  return (
+// The time-of-day mark beside the clock: a pen-drawn sun or moon.
+export function DaytimeIcon({ className, night }: P & { night: boolean }) {
+  return night ? (
     <svg {...base} className={className}>
-      <path d="M3.5 6 9 4l6 2 5.5-2v14L15 20l-6-2-5.5 2Z" />
-      <path d="M9 4v14M15 6v14" />
+      <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" />
+    </svg>
+  ) : (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
     </svg>
   );
 }
 
-export function MenuIcon({ className }: P) {
+// Two lines that turn into a cross when the menu opens.
+export function MenuToggleIcon({ className }: P) {
   return (
     <svg {...base} className={className}>
-      <path d="M4 9h16M4 15h11" />
+      <path className="menu-a" d="M4 9h16" />
+      <path className="menu-b" d="M4 15h16" />
     </svg>
   );
 }
 
-export function CloseIcon({ className }: P) {
-  return (
-    <svg {...base} className={className}>
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  );
-}
+
+
+

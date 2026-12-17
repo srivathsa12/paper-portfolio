@@ -20,12 +20,62 @@
   background: var(--night);
 }
 
-/* the light coming on: graph paper fades in over the desk */
+/* a fresh sheet of paper that slides up over the desk once the plane has gone */
 .daylight {
   position: absolute;
   inset: 0;
   visibility: hidden;
   background-color: var(--paper);
+  transform-origin: 0% 0%;
+  box-shadow:
+    0 -2px 0 rgba(255, 255, 255, 0.4),
+    0 -40px 80px -20px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- the loader: a blue pen line drawing itself ---------- */
+.loader {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: var(--night);
+  color: var(--night-ink-2);
+  font-size: 20px;
+  transition:
+    opacity 0.7s var(--ease-out),
+    visibility 0.7s;
+}
+.stage[data-time="day"] .loader {
+  background: #e4ded2;
+  color: var(--ink-3);
+}
+.loader[data-done] {
+  opacity: 0;
+  visibility: hidden;
+}
+.loaderLine {
+  width: 220px;
+  overflow: visible;
+}
+.loaderLine path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: draw 1.4s var(--ease-out) infinite;
+}
+@keyframes draw {
+  60% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -260;
+  }
 }
 
 /* ---------- The intro, after the plane has gone ---------- */
@@ -86,9 +136,80 @@
 /* ---------- The rest of the home page ---------- */
 .desk {
   background: transparent;
+  /* sections tilt in perspective as they unfold; never let that widen the page */
+  overflow-x: clip;
 }
 
 /* by day the desk is lit by the window, not the lamp */
 .track:has(.stage[data-time="day"]) {
   background: #e4ded2;
+}
+
+/* ---------- the fold story: words that travel with the fold ---------- */
+.story {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.storyLine {
+  position: absolute;
+  left: max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
+  top: 50%;
+  width: min(35vw, 540px);
+  translate: 0 -50%;
+  margin: 0;
+  visibility: hidden;
+}
+.storyCount {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 22px;
+  color: var(--pen);
+  filter: brightness(1.6);
+}
+.storyText {
+  display: block;
+  font-size: clamp(34px, 0.8rem + 3vw, 72px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: var(--night-ink);
+  text-wrap: balance;
+}
+.stage[data-time="day"] .storyText {
+  color: var(--ink);
+}
+.stage[data-time="day"] .storyCount {
+  filter: none;
+}
+.storyMask {
+  display: inline-block;
+  overflow: hidden;
+  /* room for descenders and the tilt */
+  padding: 0.06em 0.04em 0.12em;
+  margin: -0.06em -0.04em -0.12em;
+  vertical-align: top;
+}
+.storyWord {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* phones: the story sits under the sheet, smaller */
+@media (max-width: 760px) {
+  .storyLine {
+    top: auto;
+    bottom: 9svh;
+    width: auto;
+    right: var(--gutter);
+    translate: none;
+  }
+  .storyText {
+    font-size: clamp(30px, 8.6vw, 40px);
+  }
+  .storyCount {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 // Scroll animations for the rest of the home page:
-//   [data-reveal]  headings and paragraphs rise in
+//   [data-unfold]  each section opens along the crease above it
 //   [data-letter]  the contact letter unfolds from its middle third
 // Everything is already visible without JavaScript; these only add motion.
 
@@ -16,15 +16,54 @@ export default function Reveals() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // 2. Text rises in
-      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-        gsap.from(el, {
-          autoAlpha: 0,
-          y: 28,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: { trigger: el, start: "top 88%", once: true },
+      // 1. Each section unfolds into place along the crease above it,
+      //    like the next panel of a folded sheet opening towards you.
+      gsap.utils.toArray<HTMLElement>("[data-unfold]").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { rotationX: 7, y: 50, transformPerspective: 1800, transformOrigin: "50% 0%" },
+          {
+            rotationX: 0,
+            y: 0,
+            ease: "none",
+            scrollTrigger: { trigger: el, start: "top bottom", end: "top 45%", scrub: 0.5 },
+          },
+        );
+      });
+
+      // 2. The About statement inks in word by word as you read down.
+      document.querySelectorAll<HTMLElement>("[data-ink]").forEach((el) => {
+        if (!el.dataset.split) {
+          el.dataset.split = "1";
+          for (const node of Array.from(el.childNodes)) {
+            if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+            const frag = document.createDocumentFragment();
+            for (const part of node.textContent.split(/(\s+)/)) {
+              if (!part) continue;
+              if (/^\s+$/.test(part)) frag.append(part);
+              else {
+                const w = document.createElement("span");
+                w.dataset.inkWord = "";
+                w.textContent = part;
+                frag.append(w);
+              }
+            }
+            node.replaceWith(frag);
+          }
+        }
+        gsap.to(el.querySelectorAll("[data-ink-word]"), {
+          opacity: 1,
+          stagger: 0.1,
+          ease: "none",
+          scrollTrigger: { trigger: el, start: "top 78%", end: "bottom 42%", scrub: 0.4 },
         });
+      });
+
+      // Ticks are drawn on the "learning now" list one after another.
+      ScrollTrigger.batch("[data-tick]", {
+        start: "top 85%",
+        once: true,
+        onEnter: (items) => items.forEach((li, i) => setTimeout(() => (li as HTMLElement).setAttribute("data-on", ""), i * 160)),
       });
 
       // 3. The letter unfolds: middle third first, then the top and bottom thirds

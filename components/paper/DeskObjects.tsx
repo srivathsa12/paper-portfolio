@@ -12,6 +12,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { fonts, fontsReady } from "./paperTexture";
 import { scrollToId } from "@/lib/scrollTo";
+import { markShadows } from "@/lib/shadows";
 import { site } from "@/content/site";
 
 const PEN_BLUE = "#2445db";
@@ -185,16 +186,19 @@ function Pickable({
     }
     // lifts a little when pointed at; slides off the desk edge once the sheet takes off
     const p = progress.current ?? 0;
-    const away = THREE.MathUtils.smoothstep(p, 0.08, 0.3);
+    const away = THREE.MathUtils.smoothstep(p, 0.02, 0.12);
+    const beforeY = g.position.y;
+    const beforeX = g.position.x;
     g.position.y = THREE.MathUtils.damp(g.position.y, position[1] + (hover ? 0.16 : 0), 10, delta);
     g.rotation.z = THREE.MathUtils.damp(g.rotation.z, hover ? 0.05 : 0, 10, delta);
     g.position.x = position[0] + Math.sign(position[0]) * away * 1.6;
     g.visible = away < 0.99;
+    if (Math.abs(g.position.y - beforeY) + Math.abs(g.position.x - beforeX) > 1e-4) markShadows();
   });
 
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if ((progress.current ?? 0) > 0.08) return;
+    if ((progress.current ?? 0) > 0.02) return;
     setHover(true);
     document.body.style.cursor = "pointer";
     if (labelEl) {
@@ -209,7 +213,7 @@ function Pickable({
   };
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if ((progress.current ?? 0) > 0.08) return;
+    if ((progress.current ?? 0) > 0.02) return;
     out();
     scrollToId(target);
   };
@@ -230,6 +234,11 @@ export function IdCard({ progress }: { progress: RefObject<number> }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <planeGeometry args={[0.8, 1.25]} />
         <meshStandardMaterial map={map} roughness={0.5} transparent alphaTest={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      {/* the clear plastic sleeve over the card */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+        <planeGeometry args={[0.86, 1.31]} />
+        <meshPhysicalMaterial transparent opacity={0.16} roughness={0.08} clearcoat={1} color="#ffffff" depthWrite={false} />
       </mesh>
       {/* the lanyard, trailing off the top of the card */}
       <mesh rotation={[-Math.PI / 2, 0, 0.08]} position={[0.03, 0.002, -1.2]}>

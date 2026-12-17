@@ -104,9 +104,17 @@ a {
   z-index: 60;
   border: 1px solid var(--frame-ink);
   pointer-events: none;
-  transition: border-color 0.4s;
+  /* the margin outside the frame is solid paper, like the edge of a drawing sheet */
+  box-shadow: 0 0 0 10px var(--frame-mask, var(--paper));
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+html[data-surface="desk"] .frame {
+  --frame-mask: #e4ded2;
 }
 html[data-surface="dark"] .frame {
+  --frame-mask: var(--night);
   --frame-ink: rgba(238, 234, 225, 0.12);
   --frame-tick: rgba(238, 234, 225, 0.22);
 }
@@ -356,4 +364,23 @@ html[data-surface="dark"] .frame-tag {
 .desk-label[data-show] {
   opacity: 1;
   transform: translateY(0) rotate(-3deg);
+}
+
+/* ---------- the crease between sections ----------
+   A fold line runs across the page above every section:
+   a dark groove with a light edge, fading out at both ends. */
+[data-unfold] {
+  position: relative;
+}
+[data-unfold]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 4%;
+  right: 4%;
+  height: 2px;
+  background:
+    linear-gradient(90deg, transparent, rgba(18, 19, 23, 0.1) 12%, rgba(18, 19, 23, 0.1) 88%, transparent) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 12%, rgba(255, 255, 255, 0.95) 88%, transparent) 0 1px / 100% 1px no-repeat;
+  pointer-events: none;
 }

@@ -56,7 +56,7 @@
 
 /* ---------- Work: the stack of sheets ---------- */
 .work {
-  padding-block: var(--section);
+  padding-block: clamp(40px, 5vw, 80px) var(--section);
 }
 .head {
   display: flex;
@@ -73,7 +73,105 @@
 .about {
   padding-block: var(--section);
 }
+.aboutLabel {
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+/* the big statement: words ink in as you scroll (see Reveals) */
+.statement {
+  margin-top: 18px;
+  max-width: 22ch;
+  font-size: clamp(38px, 1rem + 3.9vw, 96px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  text-wrap: pretty;
+}
+.statement [data-ink-word] {
+  opacity: 0.16;
+}
+/* your photo, set into the sentence like a word */
+.chip {
+  position: relative;
+  display: inline-block;
+  width: 1.5em;
+  height: 0.86em;
+  vertical-align: -0.04em;
+  border-radius: 999px;
+  overflow: visible;
+  transform: rotate(-4deg);
+}
+.chip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 3px var(--paper-hi),
+    0 10px 24px -12px rgba(18, 19, 23, 0.5);
+}
+.chipNote {
+  position: absolute;
+  left: 70%;
+  bottom: 100%;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--pen);
+  transform: rotate(-6deg) translateY(-6px);
+}
+.chipNote::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 100%;
+  width: 18px;
+  height: 14px;
+  border-left: 2px solid var(--pen);
+  border-bottom: 2px solid var(--pen);
+  border-bottom-left-radius: 14px;
+  transform: rotate(-10deg);
+}
+
+/* four facts, set out like a drawing's title block */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(48px, 6vw, 88px) 0 0;
+  border: 1px solid var(--ink-3);
+  background: var(--paper-hi);
+}
+.fact {
+  padding: 16px 18px 20px;
+  border-left: 1px solid rgba(18, 19, 23, 0.18);
+}
+.fact:first-child {
+  border-left: 0;
+}
+.fact dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.fact dd {
+  margin: 6px 0 0;
+  font-size: var(--t-lead);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.flightTitle {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
 .aboutGrid {
+  margin-top: clamp(64px, 8vw, 120px);
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 48px clamp(40px, 7vw, 120px);
@@ -85,12 +183,6 @@
   display: grid;
   gap: 22px;
   justify-items: start;
-}
-.aboutLead {
-  max-width: 34ch;
-  font-size: var(--t-lead);
-  line-height: 1.45;
-  color: var(--ink-2);
 }
 /* a photo clipped to the page */
 .polaroid {
@@ -195,8 +287,9 @@
   border-color: var(--pen);
 }
 .when {
-  font-size: var(--t-small);
-  color: var(--ink-3);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--pen);
 }
 .stopTitle {
   margin-top: 4px;
@@ -254,9 +347,31 @@
   border-bottom: 2.5px solid var(--pen);
   border-radius: 1px;
   transform: rotate(-48deg);
+  clip-path: inset(0 0 0 0);
+}
+/* drawn in when the list scrolls into view (Reveals adds data-on) */
+@media (prefers-reduced-motion: no-preference) {
+  .learnList li:not([data-on])::before {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.learnList li::before {
+  transition: clip-path 0.45s var(--ease-out);
 }
 
 @media (max-width: 860px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fact:nth-child(3) {
+    border-left: 0;
+  }
+  .fact:nth-child(n + 3) {
+    border-top: 1px solid rgba(18, 19, 23, 0.18);
+  }
+  .chipNote {
+    display: none;
+  }
   .aboutGrid {
     grid-template-columns: 1fr;
   }
@@ -269,54 +384,4 @@
 .contact {
   padding-block: var(--section) clamp(48px, 6vw, 96px);
 }
-.letter {
-  position: relative;
-  display: grid;
-  gap: 28px;
-  max-width: 880px;
-  margin-inline: auto;
-  padding: clamp(32px, 6vw, 72px);
-  background-color: var(--paper);
-  background-image:
-    /* the creases left by every fold */
-    linear-gradient(90deg, transparent calc(50% - 1px), rgba(23, 25, 31, 0.07) 50%, transparent calc(50% + 1px)),
-    linear-gradient(transparent calc(33.3% - 1px), rgba(23, 25, 31, 0.06) 33.3%, transparent calc(33.3% + 1px)),
-    linear-gradient(transparent calc(66.6% - 1px), rgba(23, 25, 31, 0.06) 66.6%, transparent calc(66.6% + 1px)),
-    linear-gradient(35deg, transparent calc(50% - 1px), rgba(23, 25, 31, 0.05) 50%, transparent calc(50% + 1px)),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 20px 20px, 20px 20px;
-  box-shadow:
-    0 1px 1px rgba(23, 25, 31, 0.06),
-    0 24px 48px -24px rgba(23, 25, 31, 0.35);
-}
-.letterTitle {
-  max-width: 18ch;
-}
-.mailLine {
-  font-size: var(--t-lead);
-  color: var(--ink-2);
-}
-.mail {
-  color: var(--ink);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--t-lead);
-}
-.links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-.sign {
-  justify-self: end;
-  font-size: 28px;
-}
+

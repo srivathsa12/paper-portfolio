@@ -11,6 +11,8 @@ import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { PLANE, SHEET_W, SHEET_H, planFolds, foldPaper } from "@/lib/fold";
 import { makePaperTexture, type Print } from "./paperTexture";
+import { markShadows } from "@/lib/shadows";
+import { paperFiber } from "./fiber";
 
 export type { Print };
 
@@ -53,6 +55,7 @@ function buildSheet(print?: Print) {
     moves,
     front: makePaperTexture(print),
     back: makePaperTexture(),
+    fiber: paperFiber(),
   };
 }
 
@@ -70,6 +73,7 @@ export default function PaperPlane({
   const [sheet] = useState(() => buildSheet(print));
   const mesh = useRef<THREE.Mesh>(null);
   const spare = useRef(new THREE.Quaternion());
+  const last = useRef(-1); // the fold drawn last frame; skip the heavy work if it hasn't changed
 
   useFrame((state, delta) => {
     const geometry = mesh.current?.geometry;
@@ -88,22 +92,27 @@ export default function PaperPlane({
     const turn = ease(desk ? range(fold, 2.1, 4) : range(fold, 2.6, 4));
     const fly = ease(desk ? range(p, 0.74, 0.92) : range(p, 0.8, 1));
 
-    // Fold the paper.
-    const pos = geometry.attributes.position.array as Float32Array;
-    foldPaper(PLANE, sheet.moves, sheet.flatXY, fold, pos);
+    // Fold the paper (only when the fold has actually moved).
+    if (Math.abs(fold - last.current) > 1e-5) {
+      last.current = fold;
+      const pos = geometry.attributes.position.array as Float32Array;
+      foldPaper(PLANE, sheet.moves, sheet.flatXY, fold, pos);
 
-    // A flat sheet is never perfectly flat: give its corners a gentle curl.
-    const curl = desk ? 1 - clamp01(fold) : 0;
-    if (curl > 0) {
-      for (let i = 0; i < pos.length; i += 3) {
-        const x = pos[i] / (SHEET_W / 2);
-        const y = pos[i + 1] / (SHEET_H / 2);
-        pos[i + 2] += curl * 0.035 * (x * x * 0.6 + y * y * y * 0.5 + 0.5);
+      // A flat sheet is never perfectly flat: give its corners a gentle curl.
+      const curl = desk ? 1 - clamp01(fold) : 0;
+      if (curl > 0) {
+        for (let i = 0; i < pos.length; i += 3) {
+          const x = pos[i] / (SHEET_W / 2);
+          const y = pos[i + 1] / (SHEET_H / 2);
+          pos[i + 2] += curl * 0.035 * (x * x * 0.6 + y * y * y * 0.5 + 0.5);
+        }
       }
+      geometry.attributes.position.needsUpdate = true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+      markShadows();
     }
-    geometry.attributes.position.needsUpdate = true;
-    geometry.computeVertexNormals();
-
+    if (turn > 0) markShadows(); // swaying in flight
     // Place and turn the whole sheet.
     const start = desk ? DESK_POSE : WALL_POSE;
     g.quaternion.slerpQuaternions(start, FLY_WORLD, turn);
@@ -126,10 +135,10 @@ export default function PaperPlane({
     <group ref={group}>
       {/* front of the sheet (printed) and back of the sheet (plain grid) */}
       <mesh ref={mesh} geometry={sheet.geometry} castShadow>
-        <meshStandardMaterial map={sheet.front} side={THREE.FrontSide} roughness={0.95} metalness={0} />
+        <meshStandardMaterial map={sheet.front} bumpMap={sheet.fiber} bumpScale={0.35} side={THREE.FrontSide} roughness={0.92} metalness={0} />
       </mesh>
       <mesh geometry={sheet.geometry} castShadow>
-        <meshStandardMaterial map={sheet.back} side={THREE.BackSide} roughness={0.95} metalness={0} />
+        <meshStandardMaterial map={sheet.back} bumpMap={sheet.fiber} bumpScale={0.35} side={THREE.BackSide} roughness={0.92} metalness={0} />
       </mesh>
     </group>
   );

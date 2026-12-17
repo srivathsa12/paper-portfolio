@@ -9,10 +9,26 @@ import JourneyHero from "@/components/journey/JourneyHero";
 import SmoothScroll from "@/components/journey/SmoothScroll";
 import Reveals from "@/components/journey/Reveals";
 import s from "@/components/journey/Journey.module.css";
+import { site } from "@/content/site";
+import { siteUrl } from "@/lib/siteUrl";
+
+// Tells search engines who this site is about (shown as a profile in results).
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: siteUrl,
+  email: `mailto:${site.email}`,
+  jobTitle: site.role,
+  affiliation: { "@type": "CollegeOrUniversity", name: "Newton School of Technology" },
+  address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
+  sameAs: site.links.map((l) => l.href),
+};
 
 export default function Home() {
   return (
     <div className={s.desk}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />
       <SmoothScroll />
       <JourneyHero />
       <Work />

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Header from "@/components/Header";
 import Frame from "@/components/Frame";
@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import SheetCover from "@/components/SheetCover";
 import Creases from "@/components/Creases";
 import { site } from "@/content/site";
+import { siteUrl } from "@/lib/siteUrl";
 import "./globals.css";
 
 // Fonts are stored in app/fonts so the site never depends on another server.
@@ -26,8 +27,20 @@ const pen = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: `${site.name} — ${site.role}`, template: `%s — ${site.name}` },
   description: site.intro,
+  authors: [{ name: site.name, url: site.links[0]?.href }],
+  openGraph: { type: "website", siteName: site.name, locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f3eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#17161a" },
+  ],
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,0 +1,234 @@
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(40px, 7vw, 112px);
+  align-items: start;
+}
+.side {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  position: sticky;
+  top: 120px;
+}
+.title {
+  font-size: var(--t-h2);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.lead {
+  max-width: 30ch;
+  font-size: var(--t-lead);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.direct {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+.label {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.emailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.email {
+  font-size: var(--t-lead);
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.copy {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper-hi);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--d-fast) var(--ease-out),
+    color var(--d-fast) var(--ease-out);
+}
+.copy:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+.copy:active {
+  transform: scale(0.97);
+}
+.links {
+  display: flex;
+  gap: 4px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---------- the letter itself: ruled writing paper ---------- */
+.letter {
+  --line: 38px;
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: clamp(28px, 4vw, 52px) clamp(24px, 4vw, 56px) clamp(24px, 3vw, 40px);
+  background-color: var(--paper-hi);
+  background-image:
+    linear-gradient(90deg, transparent 52px, rgba(219, 68, 55, 0.28) 52px, rgba(219, 68, 55, 0.28) 53.5px, transparent 53.5px);
+  box-shadow:
+    0 1px 1px rgba(18, 19, 23, 0.06),
+    0 3px 8px rgba(18, 19, 23, 0.05),
+    0 30px 60px -30px rgba(18, 19, 23, 0.42);
+  transform-origin: 50% 50%;
+  transform: rotate(-0.8deg);
+}
+.dear {
+  font-size: 28px;
+  line-height: var(--line);
+}
+.message,
+.name {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--pen);
+  font-family: var(--font-pen);
+  font-size: 22px;
+  line-height: var(--line);
+  resize: vertical;
+  outline: none;
+}
+/* ruled lines live on the writing area itself, so the words always sit on them */
+.message {
+  min-height: calc(var(--line) * 6);
+  background-image: linear-gradient(transparent calc(var(--line) - 1px), rgba(36, 69, 219, 0.18) calc(var(--line) - 1px));
+  background-size: 100% var(--line);
+  background-attachment: local;
+}
+.message::placeholder,
+.name::placeholder {
+  color: rgba(36, 69, 219, 0.38);
+}
+.message:focus-visible,
+.name:focus-visible {
+  background: rgba(36, 69, 219, 0.04);
+  box-shadow: 0 0 0 2px var(--pen);
+  border-radius: 3px;
+}
+.from {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 24px;
+}
+.from .name {
+  max-width: 14ch;
+  font-size: 24px;
+}
+.error {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(219, 68, 55, 0.1);
+  color: #a3261b;
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+.send {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pen);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
+}
+.send:hover {
+  background: #1b37b8;
+}
+.send:hover svg {
+  transform: translate(2px, -2px);
+}
+.send svg {
+  transition: transform var(--d-ui) var(--ease-out);
+}
+.send:active {
+  transform: scale(0.97);
+}
+.note {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+/* ---------- after sending ---------- */
+.sent {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  min-height: 360px;
+  padding: clamp(28px, 4vw, 52px);
+  border: 1.5px dashed rgba(36, 69, 219, 0.4);
+  font-size: var(--t-lead);
+  color: var(--ink-2);
+}
+.sentPen {
+  font-size: 38px;
+  color: var(--pen);
+}
+.again {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.again:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 860px) {
+  .wrap {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+  }
+  .letter {
+    transform: none;
+  }
+}

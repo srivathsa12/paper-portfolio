@@ -10,7 +10,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { site } from "@/content/site";
-import { PlaneMark, FlatIcon, FoldIcon, MenuIcon, CloseIcon } from "./Icons";
+import { PlaneMark, SheetFoldIcon, DaytimeIcon, MenuToggleIcon } from "./Icons";
+import { bengaluruHour } from "@/lib/daytime";
 import styles from "./Header.module.css";
 
 const SECTIONS = [
@@ -21,6 +22,7 @@ const SECTIONS = [
 
 function useLocalTime() {
   const [time, setTime] = useState("");
+  const [night, setNight] = useState(false);
   useEffect(() => {
     const format = () =>
       new Intl.DateTimeFormat("en-IN", {
@@ -29,12 +31,16 @@ function useLocalTime() {
         hour12: false,
         timeZone: site.timeZone,
       }).format(new Date());
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTime(format());
-    const id = setInterval(() => setTime(format()), 20_000);
+    const tick = () => {
+      setTime(format());
+      const h = bengaluruHour();
+      setNight(h < 6 || h >= 18);
+    };
+    tick();
+    const id = setInterval(tick, 20_000);
     return () => clearInterval(id);
   }, []);
-  return time;
+  return { time, night };
 }
 
 // Which section is in the middle of the screen right now.
@@ -63,7 +69,7 @@ function useCurrentSection(path: string) {
 export default function Header() {
   const path = usePathname();
   const router = useRouter();
-  const time = useLocalTime();
+  const { time, night } = useLocalTime();
   const current = useCurrentSection(path);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -113,7 +119,8 @@ export default function Header() {
         </nav>
 
         <div className={styles.right}>
-          <span className={styles.time}>
+          <span className={styles.time} title={night ? "Night in Bengaluru" : "Daytime in Bengaluru"}>
+            {time && <DaytimeIcon className={styles.sun} night={night} />}
             <span className="sr-only">Local time in </span>Bengaluru{" "}
             <span className={styles.clock}>{time}</span>
           </span>
@@ -123,7 +130,7 @@ export default function Header() {
             aria-keyshortcuts="F"
             aria-label={isFlat ? "Fold it back (F)" : "Lay it flat (F)"}
           >
-            {isFlat ? <FoldIcon className={styles.icon} /> : <FlatIcon className={styles.icon} />}
+            <SheetFoldIcon className={styles.icon} folded={isFlat} />
             <span>{isFlat ? "Fold it back" : "Lay it flat"}</span>
             <kbd className={styles.kbd} aria-hidden="true">
               F
@@ -137,7 +144,7 @@ export default function Header() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? <CloseIcon /> : <MenuIcon />}
+            <MenuToggleIcon className={styles.menuIcon} />
           </button>
         </div>
       </div>

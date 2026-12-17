@@ -41,7 +41,24 @@
 .mark {
   width: 22px;
   height: 22px;
+  overflow: visible;
   transition: transform 0.5s var(--ease-out);
+}
+.mark :global(.mark-trail) {
+  opacity: 0;
+  stroke-dashoffset: 12;
+  transition:
+    opacity 0.3s var(--ease-out),
+    stroke-dashoffset 0.6s var(--ease-out);
+}
+.icon :global(.fold-flap) {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition: transform 0.5s var(--ease-out);
+}
+/* in the flat view the icon starts folded, and opens on hover */
+.icon[data-folded] :global(.fold-flap) {
+  transform: scaleX(-1);
 }
 .name {
   font-size: 15px;
@@ -51,6 +68,17 @@
 @media (hover: hover) and (pointer: fine) {
   .brand:hover .mark {
     transform: translate(3px, -3px) rotate(-6deg);
+  }
+  .brand:hover .mark :global(.mark-trail) {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  /* the right half of the sheet folds over (or opens out) */
+  .flat:hover .icon :global(.fold-flap) {
+    transform: scaleX(-1);
+  }
+  .flat:hover .icon[data-folded] :global(.fold-flap) {
+    transform: scaleX(1);
   }
 }
 
@@ -105,9 +133,32 @@
   gap: 18px;
 }
 .time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--ink-2);
   white-space: nowrap;
+}
+.sun {
+  width: 15px;
+  height: 15px;
+  color: var(--pen);
+}
+html[data-surface="dark"] .sun {
+  color: #9db0ff;
+}
+.menuIcon :global(.menu-a),
+.menuIcon :global(.menu-b) {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition: transform 0.35s var(--ease-out);
+}
+.bar[data-open] .menuIcon :global(.menu-a) {
+  transform: translateY(3px) rotate(45deg);
+}
+.bar[data-open] .menuIcon :global(.menu-b) {
+  transform: translateY(-3px) rotate(-45deg);
 }
 .clock {
   font-variant-numeric: tabular-nums;
