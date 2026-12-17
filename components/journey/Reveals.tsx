@@ -21,13 +21,14 @@ export default function Reveals() {
       gsap.utils.toArray<HTMLElement>("[data-layer]").forEach((el, i) => {
         gsap.fromTo(
           el,
-          { scale: 0.9, rotation: i % 2 ? -1.6 : 1.6, borderRadius: 36, transformOrigin: "50% 0%" },
+          // transform only (rounding the corners as it goes repainted the whole
+          // section every frame), and locked to the scroll so it never trails behind
+          { scale: 0.94, rotation: i % 2 ? -1 : 1, transformOrigin: "50% 0%" },
           {
             scale: 1,
             rotation: 0,
-            borderRadius: 0,
             ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "top 18%", scrub: 0.4 },
+            scrollTrigger: { trigger: el, start: "top bottom", end: "top 18%", scrub: true },
           },
         );
       });

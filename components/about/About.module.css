@@ -137,55 +137,6 @@
   }
 }
 
-/* the ID card on its lanyard */
-.idcard {
-  width: 190px;
-  margin: 0;
-  padding: 0 0 14px;
-  border-radius: 12px;
-  background: #fbfaf6;
-  text-align: center;
-  overflow: visible;
-}
-.lanyard {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  width: 26px;
-  height: 200px;
-  margin-left: -13px;
-  background: repeating-linear-gradient(0deg, var(--pen) 0 18px, #3557ee 18px 20px);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-}
-.idTop {
-  display: block;
-  padding: 18px 10px 10px;
-  border-radius: 12px 12px 0 0;
-  background: var(--pen);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-}
-.idPhoto {
-  display: block;
-  width: 116px;
-  height: 145px;
-  margin: 12px auto 10px;
-  object-fit: cover;
-  border-radius: 4px;
-}
-.idcard figcaption {
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--ink-2);
-}
-.idcard strong {
-  font-size: 16px;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-}
-
 /* the polaroid */
 .polaroid {
   width: 230px;
@@ -411,17 +362,25 @@
 .planeShadow svg {
   display: block;
 }
+/* two layers of cards with the plane between them: it flies over the cards
+   below it and under the cards above it, and never has to switch layer */
 .planeShadow {
-  z-index: 3;
+  z-index: 2;
   opacity: 0;
+  filter: blur(4px);
 }
 .plane {
-  z-index: 4;
+  z-index: 2;
   transition: opacity 0.25s;
+}
+.card[data-pass="over"] {
+  z-index: 1;
+}
+.card[data-pass="under"] {
+  z-index: 3;
 }
 .cardList {
   position: relative;
-  z-index: 1;
   height: 100%;
   margin: 0;
   padding: 0;
@@ -553,12 +512,6 @@
   }
   .pad {
     width: 100%;
-  }
-  .idcard {
-    margin-top: 60px;
-  }
-  .lanyard {
-    height: 60px;
   }
   .sticky {
     width: calc(50% - 9px);

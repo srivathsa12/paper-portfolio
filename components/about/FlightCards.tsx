@@ -3,9 +3,14 @@
 // "The flight so far": milestone cards lie scattered on the mat, and a paper
 // plane flies through them as you scroll. Storyboard:
 //   0%   it glides in from the top left, high: bigger, shadow far below it
-//   25%  it dives low and slips UNDER a card; that card's edge lifts as it passes
-//   60%  it skims OVER a card; its shadow slides across the paper, the card stirs
-//   100% it climbs away to the top right, leaving a faint dotted trail on the mat
+//        then a long, even wave: it skims OVER one card and slips UNDER the next
+//   50%  over the middle card it does one slow barrel roll
+//   100% it banks away down to the right, on towards the letter, leaving a faint
+//        dotted trail on the mat
+// Over or under is fixed per card (the cards sit in two layers, the plane between
+// them), so the plane never pops from one layer to the other mid-card.
+// It rolls into its turns for real (a 3D roll about its own long axis), and each
+// card flutters once in the plane's wash as it goes by.
 // Click anywhere on the mat and a gust of wind blows out from that point: the
 // cards sway on springs and the plane is knocked off its line for a moment.
 //
@@ -13,6 +18,7 @@
 // everything from a single smoothed scroll value, so nothing drifts out of step.
 
 import { useEffect, useRef } from "react";
+import type { FlightReport } from "@/components/tour/TourPlane";
 import { site } from "@/content/site";
 import a from "./About.module.css";
 
@@ -32,21 +38,34 @@ type Body = { x: number; y: number; r: number; vx: number; vy: number; vr: numbe
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-// a smooth curve through the waypoints (Catmull-Rom); height h eases between them
-function sampleRoute(pts: Pt[], per = 40) {
+// a smooth curve through the waypoints: centripetal Catmull-Rom, which never
+// overshoots into hooks or loops however unevenly the points are spaced.
+// Height h eases between them.
+function sampleRoute(pts: Pt[], per = 48) {
   const out: Pt[] = [];
+  const knot = (p: Pt, q: Pt) => Math.sqrt(Math.hypot(q.x - p.x, q.y - p.y)) || 1e-4;
   for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
     const p1 = pts[i];
     const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
+    const p0 = pts[i - 1] ?? { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y, h: p1.h };
+    const p3 = pts[i + 2] ?? { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y, h: p2.h };
+    const t0 = 0;
+    const t1 = t0 + knot(p0, p1);
+    const t2 = t1 + knot(p1, p2);
+    const t3 = t2 + knot(p2, p3);
+    const lerp = (A: Pt, B: Pt, ta: number, tb: number, t: number) => {
+      const u = (t - ta) / (tb - ta);
+      return { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, h: 0 };
+    };
     for (let k = 0; k < per; k++) {
-      const t = k / per;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      const f = (a0: number, a1: number, a2: number, a3: number) =>
-        0.5 * (2 * a1 + (-a0 + a2) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t2 + (-a0 + 3 * a1 - 3 * a2 + a3) * t3);
-      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y), h: p1.h + (p2.h - p1.h) * smooth(t) });
+      const t = t1 + ((t2 - t1) * k) / per;
+      const A1 = lerp(p0, p1, t0, t1, t);
+      const A2 = lerp(p1, p2, t1, t2, t);
+      const A3 = lerp(p2, p3, t2, t3, t);
+      const B1 = lerp(A1, A2, t0, t2, t);
+      const B2 = lerp(A2, A3, t1, t3, t);
+      const C = lerp(B1, B2, t1, t2, t);
+      out.push({ x: C.x, y: C.y, h: p1.h + (p2.h - p1.h) * smooth(k / per) });
     }
   }
   out.push(pts[pts.length - 1]);
@@ -71,23 +90,28 @@ export default function FlightCards() {
     const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-card]"));
     const bodies: Body[] = cards.map(() => ({ x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }));
     const push = { x: 0, y: 0, vx: 0, vy: 0 }; // wind knocking the plane off its line
+    const passed = cards.map(() => false); // so each card flutters once as the plane goes by
 
     // ----- the route, rebuilt whenever the size changes -----
     let route: Pt[] = [];
     let lengths: number[] = [];
     let total = 1;
     let passAt: number[] = [];
+    let centres: { x: number; y: number }[] = [];
     const build = () => {
       const w = el.offsetWidth;
       const box = cards.map((c) => ({ cx: c.offsetLeft + c.offsetWidth / 2, cy: c.offsetTop + c.offsetHeight / 2, t: c.offsetTop, r: c.offsetLeft + c.offsetWidth }));
+      // measured once here, never inside the animation loop (reading layout there,
+      // right after writing styles, forces the browser to lay the page out again)
+      centres = box.map((b) => ({ x: b.cx, y: b.cy }));
+      // one even wave: high over the "over" cards, low under the "under" ones
       const pts: Pt[] = [{ x: -90, y: -70, h: 1 }];
       box.forEach((b, i) => {
         const over = LAYOUT[i].pass === "over";
-        pts.push({ x: b.cx, y: over ? b.cy - 30 : b.cy, h: over ? 0.55 : -1 });
-        const next = box[i + 1];
-        if (next) pts.push({ x: (b.r + next.cx - 40) / 2 + 20, y: (b.cy + next.cy) / 2 - 40, h: 0.3 });
+        pts.push({ x: b.cx, y: over ? b.cy - 14 : b.cy + 18, h: over ? 0.6 : -0.7 });
       });
-      pts.push({ x: w + 100, y: -80, h: 1 });
+      // out past the last card, down to the right: on towards the letter below
+      pts.push({ x: w + 60, y: el.offsetHeight + 60, h: 1 });
       route = sampleRoute(pts);
       lengths = [0];
       for (let i = 1; i < route.length; i++) lengths.push(lengths[i - 1] + Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y));
@@ -142,24 +166,38 @@ export default function FlightCards() {
     let raf = 0;
     let running = false;
     let trailFor = -1;
+    let wasFlying: boolean | null = null;
+    const report: FlightReport = { flying: false, x: 0, y: 0 };
+    window.__flight = report;
+    const written = cards.map(() => "");
 
     const frame = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       readScroll();
-      target.s = still ? target.p : target.s + (target.p - target.s) * (1 - Math.exp(-3.2 * dt));
+      // locked to the scroll (Lenis already smooths it): no extra lag behind the page
+      target.s = target.p;
       const d = target.s * total;
       const here = at(d);
       const ahead = at(d + 26);
       const behind = at(d - 26);
 
-      // heading follows the route a little ahead; banking leans into turns
+      // heading follows the route a little ahead
       const want = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
       let diff = want - angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       angle += diff * (1 - Math.exp(-10 * dt));
-      bank += (clamp(diff * 3, -0.6, 0.6) - bank) * (1 - Math.exp(-6 * dt));
+      // it rolls into a turn: how sharply the route bends just ahead of it
+      const far = at(d + 90);
+      const turn = Math.atan2(far.y - ahead.y, far.x - ahead.x) - want;
+      const bend = Math.atan2(Math.sin(turn), Math.cos(turn));
+      bank += (clamp(bend * 1.3, -0.95, 0.95) - bank) * (1 - Math.exp(-5 * dt));
+      // one slow barrel roll over the middle card, lifting a little as it goes round
+      const mid = passAt[Math.floor(passAt.length / 2)] ?? total / 2;
+      const rollT = still ? 0 : clamp((d - mid + 150) / 300, 0, 1);
+      const roll = Math.PI * 2 * smooth(smooth(rollT));
+      const rollLift = Math.sin(rollT * Math.PI) * 0.35;
 
       // wind on the plane: a spring back to its line
       push.vx += (-push.x * 40 - push.vx * 6) * dt;
@@ -169,25 +207,30 @@ export default function FlightCards() {
 
       const x = here.x + push.x;
       const y = here.y + push.y;
-      const h = here.h;
+      const h = here.h + rollLift;
       const under = h < 0;
-      const size = 1.05 + 0.45 * clamp(h, -0.5, 1);
+      const size = 1.05 + 0.45 * clamp(h, -0.6, 1.3);
       const deg = (angle * 180) / Math.PI;
-      pl.style.transform = `translate(${x}px, ${y}px) rotate(${deg}deg) scale(${size}, ${size * (1 - Math.abs(bank) * 0.45)})`;
-      pl.style.zIndex = under ? "0" : "4";
+      const rollDeg = ((bank + roll) * 180) / Math.PI;
+      // a real roll about its own long axis (the nose points along x)
+      pl.style.transform = `translate(${x}px, ${y}px) rotate(${deg}deg) perspective(400px) rotateX(${rollDeg}deg) scale(${size})`;
       // only while it's actually flying; before and after, the tour plane has the controls
-      const flying = target.s > 0.003 && target.s < 0.997 ? "1" : "0";
+      const flying = target.s > 0.003 && target.s < 0.997;
       // tell the tour plane where this plane is, so they hand over without a jump
-      el.dataset.flying = flying;
-      el.dataset.px = x.toFixed(1);
-      el.dataset.py = y.toFixed(1);
-      pl.style.opacity = flying;
-      sh.style.visibility = flying === "1" ? "visible" : "hidden";
+      report.flying = flying;
+      report.x = x;
+      report.y = y;
+      if (flying !== wasFlying) {
+        wasFlying = flying;
+        pl.style.opacity = flying ? "1" : "0";
+        sh.style.visibility = flying ? "visible" : "hidden";
+      }
       // the shadow falls further from a higher plane, and softens
       const lift = clamp(h, 0, 1);
-      sh.style.transform = `translate(${x + 8 + lift * 30}px, ${y + 12 + lift * 46}px) rotate(${deg}deg) scale(${size})`;
-      sh.style.opacity = under ? "0" : String(0.42 - lift * 0.22);
-      sh.style.filter = `blur(${2 + lift * 5}px)`;
+      // the shadow is the plane squashed flat on the paper, so it thins as the plane rolls
+      const thin = Math.abs(Math.cos(bank + roll));
+      sh.style.transform = `translate(${x + 8 + lift * 30}px, ${y + 12 + lift * 46}px) rotate(${deg}deg) scale(${size}, ${size * Math.max(thin, 0.08)})`;
+      sh.style.opacity = String((under ? 0.5 : 0.42 - lift * 0.22).toFixed(3));
 
       // the dotted trail on the mat: only where the plane has already flown
       const idx = here.i;
@@ -207,19 +250,39 @@ export default function FlightCards() {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.r += b.vr * dt;
-        const cx = c.offsetLeft + c.offsetWidth / 2;
-        const cy = c.offsetTop + c.offsetHeight / 2;
+        const cx = centres[i]?.x ?? 0;
+        const cy = centres[i]?.y ?? 0;
         const near = clamp(1 - Math.hypot(x - cx, (y - cy) * 0.8) / 190, 0, 1);
         // under: the paper's edge lifts as air pushes up beneath it
-        const raise = under ? smooth(near) : 0;
+        const isUnder = LAYOUT[i].pass === "under";
+        const raise = isUnder ? smooth(near) : 0;
         // over: the paper stirs in the plane's wash
-        const stir = !under && h < 0.9 && !still ? Math.sin(now / 70 + i) * 1.4 * smooth(near) : 0;
-        c.style.setProperty("--wx", `${b.x.toFixed(2)}px`);
-        c.style.setProperty("--wy", `${(b.y - raise * 10).toFixed(2)}px`);
-        c.style.setProperty("--wr", `${(b.r + stir).toFixed(2)}deg`);
-        c.style.setProperty("--lift", raise.toFixed(3));
-        if (d >= passAt[i]) c.dataset.passed = "";
-        else delete c.dataset.passed;
+        const stir = !isUnder && !still ? Math.sin(now / 70 + i) * 1.4 * smooth(near) : 0;
+        // only touch the card's style when something visibly changed
+        const wx = b.x.toFixed(1);
+        const wy = (b.y - raise * 10).toFixed(1);
+        const wr = (b.r + stir).toFixed(2);
+        const lf = raise.toFixed(2);
+        const key = `${wx}|${wy}|${wr}|${lf}`;
+        if (key !== written[i]) {
+          written[i] = key;
+          c.style.setProperty("--wx", `${wx}px`);
+          c.style.setProperty("--wy", `${wy}px`);
+          c.style.setProperty("--wr", `${wr}deg`);
+          c.style.setProperty("--lift", lf);
+        }
+        if (d >= passAt[i]) {
+          if (!passed[i]) c.dataset.passed = "";
+          // the first time it goes by, the card flutters in its wash
+          if (!passed[i] && !still) {
+            b.vr += (LAYOUT[i].pass === "over" ? 1 : -1) * 26;
+            b.vy += LAYOUT[i].pass === "over" ? 60 : -60;
+          }
+          passed[i] = true;
+        } else if (passed[i]) {
+          delete c.dataset.passed;
+          passed[i] = false;
+        }
       });
 
       if (running) raf = requestAnimationFrame(frame);
@@ -295,6 +358,7 @@ export default function FlightCards() {
 
     return () => {
       stop();
+      report.flying = false;
       io.disconnect();
       ro.disconnect();
       el.removeEventListener("pointerdown", gust);
@@ -326,6 +390,7 @@ export default function FlightCards() {
                 key={m.title}
                 className={a.card}
                 data-card
+                data-pass={at.pass}
                 style={{ "--c": COLORS[i % COLORS.length], "--r": `${at.r}deg`, "--x": `${at.x}%`, "--y": `${at.y}px` } as React.CSSProperties}
               >
                 <p className={`pen ${a.cardWhen}`}>{m.when}</p>
@@ -338,7 +403,7 @@ export default function FlightCards() {
             );
           })}
         </ol>
-        <div ref={plane} className={a.plane} aria-hidden="true">
+        <div ref={plane} className={a.plane} aria-hidden="true" data-flight-plane>
           {/* a paper plane from above: two wings and the centre fold */}
           <svg viewBox="-20 -14 40 28" width="56" height="40">
             <path d="M18 0 L-14 -12 L-6 0 Z" fill="#ffffff" />

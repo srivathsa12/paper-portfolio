@@ -7,7 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
-import { IdCard, PaperStack, PenLink, TipSticky } from "./DeskObjects";
+import { PaperStack, PenLink, Polaroid, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
 import { takeShadowsDirty } from "@/lib/shadows";
@@ -206,7 +206,7 @@ export default function DeskScene({
       <PenLink progress={progress}>
         <Pen />
       </PenLink>
-      <IdCard progress={progress} />
+      <Polaroid progress={progress} />
       <PaperStack progress={progress} />
       <TipSticky progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />

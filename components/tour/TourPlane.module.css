@@ -20,9 +20,39 @@
 .shadow svg {
   display: block;
 }
-.trail {
+/* the shadow's softness is fixed: blurring it again every frame is expensive */
+.shadow {
+  filter: blur(4px);
+}
+
+/* the dotted trail: dots placed on the page itself, so they scroll with it */
+.dots {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 44;
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--pen);
+  animation: dot-fade 1.8s linear forwards;
+}
+.light {
+  background: #fff;
+}
+@keyframes dot-fade {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
 }

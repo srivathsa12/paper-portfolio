@@ -38,20 +38,8 @@ export default function About() {
             <p className={`pen ${a.sign}`}>Srivathsa</p>
           </article>
 
-          {/* the college ID card */}
-          <figure className={`${a.item} ${a.idcard}`} data-drag style={pos(41, 0, 5)}>
-            <span className={a.lanyard} aria-hidden="true" />
-            <span className={a.idTop}>Newton School of Technology</span>
-            <Image src="/me/id-photo.webp" alt={`${site.name}, ID photo`} width={480} height={600} sizes="150px" className={a.idPhoto} />
-            <figcaption>
-              <strong>{site.name}</strong>
-              <span>B.Tech CS, AI &amp; ML</span>
-              <span>Class of 2030</span>
-            </figcaption>
-          </figure>
-
           {/* a polaroid */}
-          <figure className={`${a.item} ${a.polaroid}`} data-drag style={pos(62, 26, -4)}>
+          <figure className={`${a.item} ${a.polaroid}`} data-drag style={pos(40, 3, -4)}>
             <span className={a.tape} aria-hidden="true" />
             <Image src="/me/about-photo.webp" alt={`${site.name} in the college common room`} width={480} height={600} sizes="240px" />
             <figcaption className="pen">college, 2026</figcaption>
@@ -61,7 +49,7 @@ export default function About() {
           <p className={`${a.item} ${a.sticky} ${a.yellow}`} data-drag style={pos(83, 6, 4)}>
             From <b>Hyderabad</b>, living in <b>Bengaluru</b>
           </p>
-          <p className={`${a.item} ${a.sticky} ${a.pink}`} data-drag style={pos(42, 50, -6)}>
+          <p className={`${a.item} ${a.sticky} ${a.pink}`} data-drag style={pos(64, 8, -6)}>
             Studying <b>CS, AI &amp; ML</b> at Newton School of Technology
           </p>
           <p className={`${a.item} ${a.sticky} ${a.mint}`} data-drag style={pos(84, 46, 7)}>

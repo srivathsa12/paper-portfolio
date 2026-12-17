@@ -8,6 +8,7 @@
 // If the device can't draw 3D, or the visitor turned motion off,
 // the plain HTML hero is shown instead.
 
+import { heroP } from "@/lib/heroTime";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -42,9 +43,10 @@ function setSurface(surface: "dark" | "desk" | "light") {
 
 // The blue-pen trail beside the intro. As the highlighter swipes across the
 // statement, a small pen plane flies in along this route, drawing the dotted
-// trail behind it, loops once, and then keeps gently hovering.
+// trail behind it, loops once, climbs out in a long S and curls over at the
+// top, then keeps gently hovering, nose pointing on down the page.
 const TRAIL =
-  "M20 380 C 140 400, 230 330, 200 250 C 170 170, 90 210, 130 270 C 170 330, 330 300, 400 150";
+  "M20 380 C 110 392, 205 372, 250 318 C 292 268, 282 196, 226 186 C 170 176, 138 232, 162 276 C 194 330, 300 334, 360 290 C 398 262, 404 214, 430 182 C 448 160, 470 150, 492 146";
 function Trail() {
   return (
     <svg className={s.trail} viewBox="0 0 520 420" aria-hidden="true">
@@ -77,7 +79,7 @@ function Trail() {
         strokeLinecap="round"
         strokeDasharray="1 14"
       />
-      <g data-trail-plane transform="translate(408 138) rotate(-58)">
+      <g data-trail-plane transform="translate(498 186) rotate(180)">
         <g className={s.hover}>
           <path
             d="M0 -30 L-16 18 L0 6 L16 18 Z M0 -30 L0 6"
@@ -119,6 +121,8 @@ export default function JourneyHero() {
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
   const [time, setTime] = useState<Daytime>("night");
   const [live, setLive] = useState(true); // false once the hero is off screen: stop drawing
+  const [covered, setCovered] = useState(false); // true once the daylight sheet hides the desk: stop drawing
+  const coveredNow = useRef(false);
   const [ready, setReady] = useState(false); // the desk has drawn its first frames
   const progress = useRef(0);
   const track = useRef<HTMLDivElement>(null);
@@ -350,6 +354,12 @@ export default function JourneyHero() {
 
     const show = (p: number) => {
       progress.current = p;
+      // once the daylight sheet has slid all the way over the 3D desk, stop drawing it
+      const hidden = p > 0.86;
+      if (hidden !== coveredNow.current) {
+        coveredNow.current = hidden;
+        setCovered(hidden);
+      }
       tl.progress(p);
       setSurface(p < 0.84 ? deskSurface : "light");
     };
@@ -374,13 +384,12 @@ export default function JourneyHero() {
       trigger: track.current,
       start: "top top",
       end: "bottom bottom",
-      onUpdate: (self) => (target.value = self.progress),
+      onUpdate: (self) => (target.value = heroP(self.progress)),
       onLeave: () => setSurface("light"),
       onEnterBack: () => setSurface(deskSurface),
     });
-    target.value = target.smooth = st.progress;
-    show(st.progress);
-    show(st.progress);
+    target.value = target.smooth = heroP(st.progress);
+    show(target.value);
 
     return () => {
       st.kill();
@@ -421,7 +430,7 @@ export default function JourneyHero() {
             flat
             shadows="variance"
             dpr={[1, 1.75]}
-            frameloop={live ? "always" : "never"}
+            frameloop={live && !covered ? "always" : "never"}
             camera={{ position: [0, 6.4, 3.3], fov: 30 }}
             gl={{ antialias: true, powerPreference: "high-performance" }}
             onCreated={() => {
