@@ -1,7 +1,7 @@
 "use client";
 
 // The things lying on the desk around the sheet are the menu:
-//   the polaroid    → About
+//   the ID card    → About
 //   the paper stack → Work
 //   the pen         → Contact
 // Point at one and it lifts off the desk with a handwritten label; click it
@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { fonts, fontsReady } from "./paperTexture";
 import { scrollToId } from "@/lib/scrollTo";
 import { markShadows } from "@/lib/shadows";
+import { site } from "@/content/site";
 
 const PEN_BLUE = "#2445db";
 
@@ -24,47 +25,76 @@ export function setDeskLabel(el: HTMLElement | null) {
 }
 const tmp = new THREE.Vector3();
 
-// ---------- the polaroid (me) ----------
-const POL_W = 600;
-const POL_H = 740;
-
-function drawPolaroid(g: CanvasRenderingContext2D, photo?: HTMLImageElement) {
-  const { pen } = fonts();
-  g.clearRect(0, 0, POL_W, POL_H);
-  g.fillStyle = "#fbfaf6";
-  g.fillRect(0, 0, POL_W, POL_H);
-  // the photo, cropped square from the middle
-  const px = 38;
-  const py = 38;
-  const pw = POL_W - 76;
-  g.fillStyle = "#d9d4c8";
-  g.fillRect(px, py, pw, pw);
-  if (photo) {
-    const s = Math.min(photo.naturalWidth, photo.naturalHeight);
-    const sx = (photo.naturalWidth - s) / 2;
-    const sy = (photo.naturalHeight - s) * 0.35;
-    g.drawImage(photo, sx, sy, s, s, px, py, pw, pw);
-  }
-  // the caption, in pen
-  g.fillStyle = PEN_BLUE;
-  g.font = `400 58px ${pen}`;
-  g.textAlign = "center";
-  g.fillText("that's me", POL_W / 2, POL_H - 62);
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
 }
 
-function makePolaroidTexture() {
+// ---------- the ID card ----------
+const CARD_W = 640;
+const CARD_H = 1000;
+
+function drawCard(g: CanvasRenderingContext2D, photo?: HTMLImageElement) {
+  const { sans, pen } = fonts();
+  g.clearRect(0, 0, CARD_W, CARD_H);
+  roundRect(g, 0, 0, CARD_W, CARD_H, 44);
+  g.fillStyle = "#fbfaf6";
+  g.fill();
+  g.save();
+  g.clip();
+  // blue band with the lanyard slot
+  g.fillStyle = PEN_BLUE;
+  g.fillRect(0, 0, CARD_W, 190);
+  g.fillStyle = "#fbfaf6";
+  roundRect(g, CARD_W / 2 - 70, 40, 140, 26, 13);
+  g.fill();
+  g.font = `600 34px ${sans}`;
+  g.textAlign = "center";
+  g.fillText("Newton School of Technology", CARD_W / 2, 140);
+  // photo
+  const px = 150;
+  const py = 240;
+  const pw = 340;
+  const ph = 425;
+  g.fillStyle = "#e6e1d6";
+  g.fillRect(px, py, pw, ph);
+  if (photo) g.drawImage(photo, px, py, pw, ph);
+  g.strokeStyle = "rgba(18,19,23,.15)";
+  g.lineWidth = 3;
+  g.strokeRect(px, py, pw, ph);
+  // name and details
+  g.fillStyle = "#121317";
+  g.font = `640 62px ${sans}`;
+  g.fillText(site.name, CARD_W / 2, 750);
+  g.fillStyle = "#45474f";
+  g.font = `450 34px ${sans}`;
+  g.fillText("B.Tech CS, AI & ML", CARD_W / 2, 806);
+  g.fillText("Class of 2030", CARD_W / 2, 852);
+  // a pen signature
+  g.fillStyle = PEN_BLUE;
+  g.font = `400 56px ${pen}`;
+  g.fillText("Srivathsa", CARD_W / 2, 940);
+  g.restore();
+}
+
+function makeCardTexture() {
   const c = document.createElement("canvas");
-  c.width = POL_W;
-  c.height = POL_H;
+  c.width = CARD_W;
+  c.height = CARD_H;
   const g = c.getContext("2d")!;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  drawPolaroid(g);
+  drawCard(g);
   const photo = new window.Image();
-  photo.src = "/me/about-photo.webp";
+  photo.src = "/me/id-photo.webp";
   Promise.all([fontsReady(), photo.decode().catch(() => undefined)]).then(() => {
-    drawPolaroid(g, photo.complete && photo.naturalWidth ? photo : undefined);
+    drawCard(g, photo.complete && photo.naturalWidth ? photo : undefined);
     tex.needsUpdate = true;
   });
   return tex;
@@ -197,18 +227,23 @@ function Pickable({
   );
 }
 
-export function Polaroid({ progress }: { progress: RefObject<number> }) {
-  const [map] = useState(makePolaroidTexture);
+export function IdCard({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeCardTexture);
   return (
-    <Pickable label="about me" target="about" position={[-2.3, 0.012, 0.55]} rotation={0.14} labelAt={[0, 0.3, -0.75]} progress={progress}>
+    <Pickable label="about me" target="about" position={[-2.28, 0.012, 0.75]} rotation={0.16} labelAt={[0, 0.3, -0.9]} progress={progress}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <planeGeometry args={[0.86, 1.06]} />
-        <meshStandardMaterial map={map} roughness={0.55} side={THREE.DoubleSide} />
+        <planeGeometry args={[0.8, 1.25]} />
+        <meshStandardMaterial map={map} roughness={0.5} transparent alphaTest={0.5} side={THREE.DoubleSide} />
       </mesh>
-      {/* a strip of tape across the top edge */}
-      <mesh rotation={[-Math.PI / 2, 0, -0.06]} position={[0, 0.004, -0.5]}>
-        <planeGeometry args={[0.34, 0.11]} />
-        <meshStandardMaterial color="#ff9cc0" transparent opacity={0.78} roughness={0.7} />
+      {/* the clear plastic sleeve over the card */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+        <planeGeometry args={[0.86, 1.31]} />
+        <meshPhysicalMaterial transparent opacity={0.16} roughness={0.08} clearcoat={1} color="#ffffff" depthWrite={false} />
+      </mesh>
+      {/* the lanyard, trailing off the top of the card */}
+      <mesh rotation={[-Math.PI / 2, 0, 0.08]} position={[0.03, 0.002, -1.2]}>
+        <planeGeometry args={[0.09, 1.2]} />
+        <meshStandardMaterial color={PEN_BLUE} roughness={0.8} />
       </mesh>
     </Pickable>
   );
