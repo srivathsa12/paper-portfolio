@@ -17,12 +17,14 @@ gsap.registerPlugin(ScrollTrigger);
 const COLORS = ["var(--sticky)", "var(--sky)", "var(--tangerine)", "var(--sticky-mint)", "var(--sticky-pink)"];
 // where each card lies on the mat (left %, top px, tilt) and whether the route
 // passes over it ("over") or slips under it ("under")
+// The cards lie in a loose row, a little up and down; the route is woven
+// through them like a ribbon: over one, under the next.
 const LAYOUT = [
-  { x: 0, y: 70, r: -4, layer: "over" },
-  { x: 20.5, y: 320, r: 3, layer: "under" },
-  { x: 41, y: 40, r: -2, layer: "over" },
-  { x: 61.5, y: 300, r: 4, layer: "under" },
-  { x: 82, y: 100, r: -3, layer: "over" },
+  { x: 0, y: 70, r: -3, layer: "over" },
+  { x: 20, y: 120, r: 2.5, layer: "under" },
+  { x: 40.5, y: 56, r: -1.5, layer: "over" },
+  { x: 61, y: 126, r: 3, layer: "under" },
+  { x: 81.5, y: 80, r: -2.5, layer: "over" },
 ] as const;
 
 type Pt = { x: number; y: number };
@@ -70,31 +72,40 @@ export default function FlightCards() {
       const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-card]"));
       const w = el.offsetWidth;
       const h = el.offsetHeight;
-      // The route passes through each card from its left edge to its right:
-      // over a card it runs along the coloured tape strip (never across the
-      // words); under a card it slips behind the middle and comes out the side.
+      // The route runs along each card at the height of its coloured tape strip,
+      // following the card's tilt: on "over" cards it lies on the tape (never on
+      // the words); on "under" cards the same line is hidden beneath the card
+      // and comes out of the far edge, like a thread woven through paper.
       const boxes = cards.map((c) => ({ l: c.offsetLeft, t: c.offsetTop, r: c.offsetLeft + c.offsetWidth, b: c.offsetTop + c.offsetHeight }));
-      const pts: Pt[] = [{ x: -20, y: 10 }];
-      const exits: number[] = []; // index into pts where the plane leaves each card
+      const tilt = (bx: (typeof boxes)[number], i: number, x: number, y: number): Pt => {
+        const cx = (bx.l + bx.r) / 2;
+        const cy = (bx.t + bx.b) / 2;
+        const a = ((LAYOUT[i]?.r ?? 0) * Math.PI) / 180;
+        return { x: cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), y: cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a) };
+      };
+      const pts: Pt[] = [{ x: -60, y: boxes[0].t - 60 }];
+      const exits: number[] = [];
       boxes.forEach((bx, i) => {
-        const over = LAYOUT[i]?.layer === "over";
-        if (i === 1) {
-          // the loop-the-loop, in the open space right of the first card
-          const mx = (boxes[0].r + bx.r) / 2;
-          const my = Math.max(80, bx.t - 160);
-          const r = 44;
-          pts.push({ x: mx - 20, y: my + r }, { x: mx + r, y: my }, { x: mx, y: my - r }, { x: mx - r, y: my }, { x: mx + 16, y: my + r });
-        }
-        const y = over ? bx.t + 7 : (bx.t + bx.b) / 2;
-        pts.push({ x: bx.l + 6, y }, { x: bx.r - 6, y });
+        const y = bx.t + 7;
+        pts.push(tilt(bx, i, bx.l + bx.r * 0 + (bx.r - bx.l) * 0.18, y), tilt(bx, i, bx.l + (bx.r - bx.l) * 0.82, y));
         exits.push(pts.length - 1);
       });
-      pts.push({ x: w + 30, y: 0 });
-      const per = 22;
+      // after the last card it climbs away, up and out to the right
+      pts.push({ x: w + 60, y: boxes[boxes.length - 1].t - 90 });
+      const per = 30;
       const line = sample(pts, per);
       // which layer each step of the route is in: hidden under an "under" card, otherwise on top
       const under = (p: Pt) =>
-        boxes.some((bx, i) => LAYOUT[i]?.layer === "under" && p.x > bx.l + 2 && p.x < bx.r - 2 && p.y > bx.t + 2 && p.y < bx.b - 2);
+        boxes.some((bx, i) => {
+          if (LAYOUT[i]?.layer !== "under") return false;
+          // undo the card's tilt, then test against its box
+          const cx = (bx.l + bx.r) / 2;
+          const cy = (bx.t + bx.b) / 2;
+          const a = (-(LAYOUT[i]?.r ?? 0) * Math.PI) / 180;
+          const x = cx + (p.x - cx) * Math.cos(a) - (p.y - cy) * Math.sin(a);
+          const y = cy + (p.x - cx) * Math.sin(a) + (p.y - cy) * Math.cos(a);
+          return x > bx.l + 1 && x < bx.r - 1 && y > bx.t - 1 && y < bx.b - 1;
+        });
       const zones: Zone[] = [];
       let cur: Pt[] = [line[0]];
       let curLayer: "over" | "under" = under(line[0]) ? "under" : "over";
@@ -152,10 +163,11 @@ export default function FlightCards() {
         if (!here) return;
         const local = Math.min(at - z.start, z.len);
         const pt = path.getPointAtLength(local);
-        const ahead = path.getPointAtLength(Math.min(z.len, local + 2));
-        const behind = path.getPointAtLength(Math.max(0, local - 2));
+        // look a little ahead along the route so turns are smooth, not twitchy
+        const ahead = path.getPointAtLength(Math.min(z.len, local + 10));
+        const behind = path.getPointAtLength(Math.max(0, local - 10));
         const angle = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
-        plane.setAttribute("transform", `translate(${pt.x} ${pt.y}) rotate(${angle})`);
+        plane.setAttribute("transform", `translate(${pt.x} ${pt.y}) rotate(${angle}) scale(1.3)`);
       });
       cards.forEach((c, i) => {
         if (at >= (route.crossings[i] ?? Infinity)) c.dataset.passed = "";
@@ -170,9 +182,9 @@ export default function FlightCards() {
     place(0);
     const st = ScrollTrigger.create({
       trigger: el,
-      start: "top 70%",
-      end: "bottom 55%",
-      scrub: 0.6,
+      start: "top 72%",
+      end: "bottom 50%",
+      scrub: 1.2,
       onUpdate: (self) => place(self.progress),
     });
     return () => st.kill();
@@ -192,8 +204,11 @@ export default function FlightCards() {
             <g key={i}>
               <path ref={(n) => void (paths.current[i] = n)} d={z.d} className={a.waveDots} />
               <path ref={(n) => void (inks.current[i] = n)} d={z.d} className={a.waveInk} />
-              <g ref={(n) => void (planes.current[i] = n)} style={{ visibility: "hidden" }}>
-                <path d="M16 0 L-14 -11 L-7 0 L-14 11 Z M16 0 L-7 0" fill="#fff" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" />
+              <g ref={(n) => void (planes.current[i] = n)} style={{ visibility: "hidden" }} className={a.routePlane}>
+                {/* a paper plane seen from above: two wings and the centre fold */}
+                <path d="M18 0 L-14 -12 L-6 0 Z" fill="#ffffff" />
+                <path d="M18 0 L-14 12 L-6 0 Z" fill="#e9e6dc" />
+                <path d="M18 0 L-14 -12 L-6 0 L-14 12 Z M18 0 L-6 0" fill="none" stroke="#2b2c30" strokeWidth="1.3" strokeLinejoin="round" />
               </g>
             </g>
           ) : null,

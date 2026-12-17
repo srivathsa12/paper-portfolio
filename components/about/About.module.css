@@ -364,7 +364,7 @@
 /* the route through the scattered cards: one layer under them, one over */
 .scatter {
   position: relative;
-  height: 620px;
+  height: 470px;
   margin-top: 36px;
 }
 .route {
@@ -379,6 +379,12 @@
 }
 .routeOver {
   z-index: 2;
+  /* lying on top of the cards, the line casts a faint shadow on the paper */
+  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.28));
+}
+/* the plane flies a little above the paper: a soft shadow below and behind it */
+.routePlane {
+  filter: drop-shadow(-3px 7px 3px rgba(0, 0, 0, 0.35));
 }
 .waveDots,
 .waveInk {
