@@ -376,21 +376,37 @@ html[data-surface="dark"] .frame-tag {
   transform: translateY(0) rotate(-3deg);
 }
 
-/* ---------- the crease between sections ----------
-   A fold line runs across the page above every section:
-   a dark groove with a light edge, fading out at both ends. */
-[data-unfold] {
+/* ---------- sections are sheets laid one on top of the next ----------
+   On the home page each section slides up over the one before it, with a
+   shadow on its leading edge (animated in Reveals.tsx). */
+[data-layer] {
   position: relative;
 }
-[data-unfold]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 4%;
-  right: 4%;
-  height: 2px;
-  background:
-    linear-gradient(90deg, transparent, rgba(18, 19, 23, 0.1) 12%, rgba(18, 19, 23, 0.1) 88%, transparent) 0 0 / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 12%, rgba(255, 255, 255, 0.95) 88%, transparent) 0 1px / 100% 1px no-repeat;
-  pointer-events: none;
+#contact[data-layer] {
+  background-color: var(--paper);
+}
+.desk [data-layer] {
+  box-shadow:
+    0 -1px 0 rgba(18, 19, 23, 0.08),
+    0 -30px 70px -24px rgba(18, 19, 23, 0.55);
+}
+/* Work is a fresh sheet of graph paper laid over the intro */
+.desk #work {
+  background-color: var(--paper-hi);
+  background-image:
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.desk #work {
+  z-index: 3;
+  /* slides up over the intro while the hero is still pinned */
+  margin-top: -38svh;
+}
+.desk #about {
+  z-index: 4;
+}
+.desk #contact {
+  z-index: 5;
+  margin-top: -14svh;
 }

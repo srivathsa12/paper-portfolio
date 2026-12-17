@@ -193,3 +193,17 @@
     color: var(--ink);
   }
 }
+
+/* each sheet sits in its own layer so the stack can be dealt in one by one */
+.deal {
+  position: absolute;
+  inset: 0;
+}
+.counter {
+  position: absolute;
+  right: 4px;
+  bottom: -40px;
+  font-size: 22px;
+  color: var(--pen);
+  transform: rotate(-3deg);
+}

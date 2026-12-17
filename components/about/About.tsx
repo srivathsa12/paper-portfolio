@@ -10,7 +10,7 @@ import a from "./About.module.css";
 
 export default function About() {
   return (
-    <section id="about" className={a.about} aria-labelledby="about-title" data-scene="crane">
+    <section id="about" className={a.about} aria-labelledby="about-title" data-scene="crane" data-layer>
       <div className={`wrap ${a.inner}`}>
         <div className={a.head}>
           <h2 id="about-title" className={a.title}>

@@ -1,7 +1,7 @@
 /* ---------- The hero: a tall scroll track with a sticky stage ---------- */
 .track {
   position: relative;
-  height: 420svh;
+  height: 460svh;
   background: var(--night);
 }
 .stage {
@@ -174,7 +174,7 @@
   position: absolute;
   left: max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
   top: 50%;
-  width: min(35vw, 540px);
+  width: min(30vw, 460px);
   translate: 0 -50%;
   margin: 0;
   visibility: hidden;
@@ -188,7 +188,8 @@
 }
 .storyText {
   display: block;
-  font-size: clamp(34px, 0.8rem + 3vw, 72px);
+  font-size: clamp(32px, 0.8rem + 2.5vw, 64px);
+  perspective: 700px;
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.045em;
@@ -203,7 +204,6 @@
 }
 .storyMask {
   display: inline-block;
-  overflow: hidden;
   /* room for descenders and the tilt */
   padding: 0.06em 0.04em 0.12em;
   margin: -0.06em -0.04em -0.12em;

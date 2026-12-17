@@ -358,30 +358,29 @@
 .cards {
   position: relative;
   margin-top: 44px;
-  padding-top: 64px;
+  padding-top: 92px;
 }
-.path,
-.pathInk {
+/* the wavy flight path above the cards */
+.wave {
   position: absolute;
   left: 0;
-  right: 0;
-  top: 24px;
-  height: 2px;
+  top: 0;
+  overflow: visible;
 }
-.path {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.55) 50%, transparent 50%);
-  background-size: 12px 2px;
+.waveDots,
+.waveInk {
+  fill: none;
+  stroke-linecap: round;
 }
-.pathInk {
-  background: var(--sticky);
-  transform: scaleX(0);
-  transform-origin: left;
+.waveDots {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.1 11;
 }
-.flightPlane {
-  position: absolute;
-  left: 0;
-  top: 9px;
-  z-index: 2;
+.waveInk {
+  stroke: var(--sticky);
+  stroke-width: 3.5;
+  stroke-dasharray: 7 7;
 }
 .cardList {
   display: grid;
@@ -495,9 +494,7 @@
   .cardList {
     grid-template-columns: 1fr;
   }
-  .path,
-  .pathInk,
-  .flightPlane {
+  .wave {
     display: none;
   }
   .cards {

@@ -15,6 +15,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import DeskScene from "@/components/paper/DeskScene";
 import { setDeskLabel } from "@/components/paper/DeskObjects";
 import FoldStory from "./FoldStory";
+import { planeScreen } from "@/lib/planeScreen";
+
+// 0 before a, 1 after b, a straight ramp between
+const THREE_RANGE = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 import { daytimeNow, type Daytime } from "@/lib/daytime";
 import { Hero } from "@/components/Sections";
 import { site } from "@/content/site";
@@ -138,32 +142,87 @@ export default function JourneyHero() {
         0.88,
       );
 
-    // The fold story: one line per fold, words rise into place as the crease
-    // forms and lift away as the next one starts. The last line leaves with
-    // the plane, up and to the right.
+    // The fold story: one line per fold, and each line moves the way its fold does.
+    //   1. the top corners fold down   -> words flip down from above, hinged at the top
+    //   2. the edges fold in            -> words slide out from under the paper, from the right
+    //   3. the sheet folds in half      -> words turn over like a page, hinged on the left
+    //   4. the wings open               -> words fan out from the middle, then trail the plane
     const FOLD_START = 0.06;
     const FOLD_STEP = (0.72 - FOLD_START) / 4;
     const lines = Array.from(track.current?.querySelectorAll<HTMLElement>("[data-story-line]") ?? []);
+    const IN = FOLD_STEP * 0.42;
+    const OUT = FOLD_STEP * 0.26;
+    const moves: [gsap.TweenVars, gsap.TweenVars, gsap.TweenVars][] = [
+      // from, to, out
+      [
+        { rotationX: -95, yPercent: -30, transformOrigin: "50% 0%", autoAlpha: 0 },
+        { rotationX: 0, yPercent: 0, autoAlpha: 1 },
+        { rotationX: 95, yPercent: 20, autoAlpha: 0, transformOrigin: "50% 100%" },
+      ],
+      [
+        { xPercent: 140, skewX: -18, autoAlpha: 0 },
+        { xPercent: 0, skewX: 0, autoAlpha: 1 },
+        { xPercent: -130, skewX: 14, autoAlpha: 0 },
+      ],
+      [
+        { rotationY: -105, transformOrigin: "0% 50%", autoAlpha: 0 },
+        { rotationY: 0, autoAlpha: 1 },
+        { rotationY: 105, transformOrigin: "100% 50%", autoAlpha: 0 },
+      ],
+      [
+        { scale: 0.2, rotation: (i: number) => (i % 2 ? 22 : -22), y: 40, autoAlpha: 0 },
+        { scale: 1, rotation: 0, y: 0, autoAlpha: 1 },
+        {},
+      ],
+    ];
     lines.forEach((line, i) => {
       const words = line.querySelectorAll("[data-story-word]");
       const count = line.querySelector("[data-story-count]");
-      // the first line waits a moment for the camera to make room
-      const at = FOLD_START + i * FOLD_STEP + (i === 0 ? 0.03 : 0);
-      const last = i === lines.length - 1;
+      const at = FOLD_START + i * FOLD_STEP + (i === 0 ? 0.045 : 0);
+      const [from, to, out] = moves[i] ?? moves[0];
       tl.set(line, { autoAlpha: 1 }, at - 0.005)
-        .fromTo(words, { yPercent: 115, rotation: 7 }, { yPercent: 0, rotation: 0, duration: FOLD_STEP * 0.38, stagger: FOLD_STEP * 0.06, ease: "power3.out" }, at)
-        .fromTo(count, { autoAlpha: 0, x: -16 }, { autoAlpha: 1, x: 0, duration: FOLD_STEP * 0.3, ease: "power2.out" }, at)
-        // the whole line drifts a little with the paper while it folds
-        .fromTo(line, { x: 0 }, { x: 28, duration: FOLD_STEP, ease: "none" }, at);
-      if (!last) {
-        tl.to(words, { yPercent: -115, rotation: -4, duration: FOLD_STEP * 0.3, stagger: FOLD_STEP * 0.04, ease: "power2.in" }, at + FOLD_STEP * 0.78)
-          .to(count, { autoAlpha: 0, duration: FOLD_STEP * 0.2 }, at + FOLD_STEP * 0.8)
+        .fromTo(words, from, { ...to, duration: IN, stagger: FOLD_STEP * 0.05, ease: "power3.out" }, at)
+        .fromTo(count, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: FOLD_STEP * 0.25, ease: "power2.out" }, at);
+      if (i < lines.length - 1) {
+        tl.to(words, { ...out, duration: OUT, stagger: FOLD_STEP * 0.035, ease: "power2.in" }, at + FOLD_STEP * 0.74)
+          .to(count, { autoAlpha: 0, duration: FOLD_STEP * 0.2 }, at + FOLD_STEP * 0.76)
           .set(line, { autoAlpha: 0 }, at + FOLD_STEP * 1.02);
-      } else {
-        // "then let it fly." takes off with the plane
-        tl.to(line, { x: "38vw", y: "-46vh", rotation: -9, scale: 0.6, autoAlpha: 0, duration: 0.11, ease: "power2.in" }, 0.725);
       }
     });
+
+    // The last line, "then let it fly.", trails behind the plane once it takes off:
+    // it chases a point just behind the plane's tail, a little late, like a banner.
+    const last = lines[lines.length - 1];
+    const trail = { x: 0, y: 0, on: false };
+    const follow = () => {
+      if (!last) return;
+      const p = progress.current;
+      const flying = THREE_RANGE(p, 0.72, 0.76);
+      if (flying <= 0 || !planeScreen.ready) {
+        if (trail.on) {
+          gsap.set(last, { x: 0, y: 0, rotation: 0 });
+          trail.on = false;
+        }
+        return;
+      }
+      const box = last.getBoundingClientRect();
+      const stageBox = track.current!.querySelector<HTMLElement>("[data-stage]")!.getBoundingClientRect();
+      // where the line sits with no offset
+      const restX = box.left - stageBox.left - trail.x;
+      const restY = box.top - stageBox.top - trail.y;
+      const wantX = planeScreen.x - box.width - 70 - restX;
+      const wantY = planeScreen.y + 40 - restY;
+      if (!trail.on) {
+        trail.x = 0;
+        trail.y = 0;
+        trail.on = true;
+      }
+      const k = 0.12;
+      trail.x += (wantX * flying - trail.x) * k;
+      trail.y += (wantY * flying - trail.y) * k;
+      gsap.set(last, { x: trail.x, y: trail.y, rotation: -10 * flying, autoAlpha: 1 - THREE_RANGE(p, 0.8, 0.84) });
+    };
+    gsap.ticker.add(follow);
 
     const show = (p: number) => {
       progress.current = p;
@@ -173,7 +232,10 @@ export default function JourneyHero() {
 
     if (fixed !== null) {
       show(Number(fixed));
-      return () => tl.kill();
+      return () => {
+        tl.kill();
+        gsap.ticker.remove(follow);
+      };
     }
 
     const onScreen = ScrollTrigger.create({
@@ -196,6 +258,7 @@ export default function JourneyHero() {
     return () => {
       st.kill();
       onScreen.kill();
+      gsap.ticker.remove(follow);
       tl.kill();
       setSurface("light");
     };
@@ -218,7 +281,7 @@ export default function JourneyHero() {
       <h1 id="hero-title" className="sr-only">
         {site.name}, {site.role}. {site.sheet.line}
       </h1>
-      <div className={s.stage} data-time={time}>
+      <div className={s.stage} data-time={time} data-stage>
         {mode === "3d" ? (
           <Canvas
             className={s.canvas}

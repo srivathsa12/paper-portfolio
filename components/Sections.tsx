@@ -41,7 +41,7 @@ export function Intro() {
 
 export function Work() {
   return (
-    <section id="work" className={s.work} data-unfold aria-labelledby="work-title" data-scene="stack">
+    <section id="work" className={s.work} data-layer aria-labelledby="work-title" data-scene="stack">
       <div className="wrap">
         <div className={s.head}>
           <h2 id="work-title" data-reveal>
@@ -61,7 +61,7 @@ export { default as About } from "./about/About";
 
 export function Letter() {
   return (
-    <section id="contact" className={s.contact} data-unfold aria-labelledby="contact-title" data-scene="letter">
+    <section id="contact" className={s.contact} data-layer aria-labelledby="contact-title" data-scene="letter">
       <div className="wrap">
         <ContactLetter />
       </div>

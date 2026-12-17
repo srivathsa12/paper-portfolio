@@ -21,6 +21,8 @@ export default function WorkStack() {
   const list = useRef<HTMLOListElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const prev = useRef(0);
+  const stack = useRef<HTMLDivElement>(null);
   const pointing = useRef(false); // true while the mouse is over the list
   const router = useRouter();
 
@@ -42,7 +44,8 @@ export default function WorkStack() {
       (entries) => {
         for (const e of entries) {
           // the mouse wins: scrolling only changes the sheet when you're not pointing at a name
-          if (e.isIntersecting && !pointing.current) setActive(Number((e.target as HTMLElement).dataset.row));
+          if (e.isIntersecting && !pointing.current)
+            setActive(Number((e.target as HTMLElement).dataset.row));
         }
       },
       { rootMargin: "-45% 0px -45% 0px" },
@@ -57,13 +60,81 @@ export default function WorkStack() {
       first.current = false;
       return;
     }
-    if (!top.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const forward = active >= prev.current;
+    prev.current = active;
+    if (
+      !top.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    // flicking through the stack: going down the list, the next sheet is dealt
+    // in from the lower right; going back up, it's pulled in from the upper left
     gsap.fromTo(
       top.current,
-      { y: -46, x: 18, rotation: -4.5, autoAlpha: 0 },
-      { y: 0, x: 0, rotation: 0, autoAlpha: 1, duration: 0.55, ease: "power3.out", overwrite: true },
+      forward
+        ? {
+            x: 140,
+            y: 70,
+            rotation: 9,
+            rotationY: -18,
+            autoAlpha: 0,
+            transformPerspective: 1200,
+          }
+        : {
+            x: -120,
+            y: -60,
+            rotation: -8,
+            rotationY: 18,
+            autoAlpha: 0,
+            transformPerspective: 1200,
+          },
+      {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        rotationY: 0,
+        autoAlpha: 1,
+        duration: 0.6,
+        ease: "power3.out",
+        overwrite: true,
+      },
     );
   }, [active]);
+
+  // The stack is dealt onto the desk as the section scrolls in.
+  useEffect(() => {
+    const el = stack.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const sheets = el.querySelectorAll("[data-deal]");
+    const tween = gsap.fromTo(
+      sheets,
+      {
+        x: (i) => 260 - i * 40,
+        y: (i) => 260 - i * 50,
+        rotation: (i) => 18 - i * 6,
+        autoAlpha: 0,
+      },
+      {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        autoAlpha: 1,
+        stagger: 0.12,
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: el.closest("section") ?? el,
+          start: "top 85%",
+          end: "top 15%",
+          scrub: 0.5,
+        },
+      },
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, []);
 
   const p = projects[active];
 
@@ -76,7 +147,13 @@ export default function WorkStack() {
         onMouseLeave={() => (pointing.current = false)}
       >
         {projects.map((item, i) => (
-          <li key={item.slug} data-row={i} className={s.row} data-active={i === active || undefined} style={{ "--c": item.color } as React.CSSProperties}>
+          <li
+            key={item.slug}
+            data-row={i}
+            className={s.row}
+            data-active={i === active || undefined}
+            style={{ "--c": item.color } as React.CSSProperties}
+          >
             <Link
               href={`/work/${item.slug}`}
               className={s.link}
@@ -97,18 +174,38 @@ export default function WorkStack() {
       </ol>
 
       <div className={s.stackWrap} aria-hidden="true">
-        <div className={s.stack}>
-          <div className={`${s.sheet} ${s.under2}`} />
-          <div className={`${s.sheet} ${s.under1}`} />
-          <div ref={top} key={p.slug} className={`${s.sheet} ${s.top}`} style={{ "--c": p.color } as React.CSSProperties} onClick={(e) => open(p.slug, e)}>
-            <p className={s.sheetKind}>
-              {p.kind}, {p.year}
-            </p>
-            <ScreenReveal key={p.slug} slug={p.slug} title={p.title} className={s.art} />
-            <p className={s.sheetTitle}>{p.title}</p>
-            <p className={s.short}>{p.short}</p>
-            <p className={`pen ${s.open}`}>click the sheet to open it</p>
+        <div ref={stack} className={s.stack}>
+          <div className={s.deal} data-deal>
+            <div className={`${s.sheet} ${s.under2}`} />
           </div>
+          <div className={s.deal} data-deal>
+            <div className={`${s.sheet} ${s.under1}`} />
+          </div>
+          <div className={s.deal} data-deal>
+            <div
+              ref={top}
+              key={p.slug}
+              className={`${s.sheet} ${s.top}`}
+              style={{ "--c": p.color } as React.CSSProperties}
+              onClick={(e) => open(p.slug, e)}
+            >
+              <p className={s.sheetKind}>
+                {p.kind}, {p.year}
+              </p>
+              <ScreenReveal
+                key={p.slug}
+                slug={p.slug}
+                title={p.title}
+                className={s.art}
+              />
+              <p className={s.sheetTitle}>{p.title}</p>
+              <p className={s.short}>{p.short}</p>
+              <p className={`pen ${s.open}`}>click the sheet to open it</p>
+            </div>
+          </div>
+          <p className={`pen ${s.counter}`}>
+            sheet {active + 1} of {projects.length}
+          </p>
         </div>
       </div>
     </div>

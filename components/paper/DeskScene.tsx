@@ -126,7 +126,7 @@ function CameraRig({ progress }: { progress: RefObject<number> }) {
     const aspect = size.width / size.height;
     // once folding starts, the camera pans so the paper moves right and the
     // words of the fold story have the left half of the screen
-    const pan = aspect < 0.8 ? 0 : -0.95 * THREE.MathUtils.smoothstep(progress.current ?? 0, 0.015, 0.1);
+    const pan = aspect < 0.8 ? 0 : -1.15 * THREE.MathUtils.smoothstep(progress.current ?? 0, 0.015, 0.1);
     // move back on tall, narrow screens, but keep the sheet big on phones (the side objects may crop)
     const distance = Math.max(1, aspect < 0.8 ? 1.0 / aspect : 1.55 / aspect);
     // the fog moves back with the camera, so the desk never disappears into it

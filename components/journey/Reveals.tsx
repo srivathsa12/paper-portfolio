@@ -1,7 +1,7 @@
 "use client";
 
 // Scroll animations for the rest of the home page:
-//   [data-unfold]  each section opens along the crease above it
+//   [data-layer]   each section is a sheet laid over the one before
 //   [data-letter]  the contact letter unfolds from its middle third
 // Everything is already visible without JavaScript; these only add motion.
 
@@ -16,17 +16,18 @@ export default function Reveals() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // 1. Each section unfolds into place along the crease above it,
-      //    like the next panel of a folded sheet opening towards you.
-      gsap.utils.toArray<HTMLElement>("[data-unfold]").forEach((el) => {
+      // 1. Each section is a sheet laid over the last: it rises in slightly
+      //    smaller, tilted and with rounded corners, and settles flat and full.
+      gsap.utils.toArray<HTMLElement>("[data-layer]").forEach((el, i) => {
         gsap.fromTo(
           el,
-          { rotationX: 7, y: 50, transformPerspective: 1800, transformOrigin: "50% 0%" },
+          { scale: 0.9, rotation: i % 2 ? -1.6 : 1.6, borderRadius: 36, transformOrigin: "50% 0%" },
           {
-            rotationX: 0,
-            y: 0,
+            scale: 1,
+            rotation: 0,
+            borderRadius: 0,
             ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "top 45%", scrub: 0.5 },
+            scrollTrigger: { trigger: el, start: "top bottom", end: "top 18%", scrub: 0.4 },
           },
         );
       });

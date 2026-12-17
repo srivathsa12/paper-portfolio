@@ -186,7 +186,7 @@ function Pickable({
     }
     // lifts a little when pointed at; slides off the desk edge once the sheet takes off
     const p = progress.current ?? 0;
-    const away = THREE.MathUtils.smoothstep(p, 0.02, 0.12);
+    const away = THREE.MathUtils.smoothstep(p, 0.02, 0.09);
     const beforeY = g.position.y;
     const beforeX = g.position.x;
     g.position.y = THREE.MathUtils.damp(g.position.y, position[1] + (hover ? 0.16 : 0), 10, delta);
@@ -329,7 +329,7 @@ export function TipSticky({ progress }: { progress: RefObject<number> }) {
   useFrame(() => {
     const g = group.current;
     if (!g) return;
-    const away = THREE.MathUtils.smoothstep(progress.current ?? 0, 0.02, 0.12);
+    const away = THREE.MathUtils.smoothstep(progress.current ?? 0, 0.02, 0.09);
     const x = 2.45 + away * 1.6;
     if (Math.abs(g.position.x - x) > 1e-4) {
       g.position.x = x;
