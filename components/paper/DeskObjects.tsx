@@ -40,7 +40,7 @@ const CARD_W = 640;
 const CARD_H = 1000;
 
 function drawCard(g: CanvasRenderingContext2D, photo?: HTMLImageElement) {
-  const { sans, pen } = fonts();
+  const { sans } = fonts();
   g.clearRect(0, 0, CARD_W, CARD_H);
   roundRect(g, 0, 0, CARD_W, CARD_H, 44);
   g.fillStyle = "#fbfaf6";
@@ -70,15 +70,11 @@ function drawCard(g: CanvasRenderingContext2D, photo?: HTMLImageElement) {
   // name and details
   g.fillStyle = "#121317";
   g.font = `640 62px ${sans}`;
-  g.fillText(site.name, CARD_W / 2, 750);
+  g.fillText(site.name, CARD_W / 2, 790);
   g.fillStyle = "#45474f";
   g.font = `450 34px ${sans}`;
-  g.fillText("B.Tech CS, AI & ML", CARD_W / 2, 806);
-  g.fillText("Class of 2030", CARD_W / 2, 852);
-  // a pen signature
-  g.fillStyle = PEN_BLUE;
-  g.font = `400 56px ${pen}`;
-  g.fillText("Srivathsa", CARD_W / 2, 940);
+  g.fillText("B.Tech CS, AI & ML", CARD_W / 2, 850);
+  g.fillText("Class of 2030", CARD_W / 2, 898);
   g.restore();
 }
 
