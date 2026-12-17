@@ -426,6 +426,23 @@ html[data-tour] [data-tour-marker] svg {
   will-change: transform;
 }
 
+/* the postmark thumps on once the tour plane has landed on the stamp (or the
+   letter is posted). Without the tour, it's simply there. */
+html[data-tour] [data-postmark] {
+  opacity: 0;
+  transform: scale(1.35) rotate(-16deg);
+}
+html[data-tour] [data-tour-stamp][data-landed] ~ [data-postmark],
+html[data-tour] [data-posted] [data-postmark] {
+  opacity: 1;
+  transform: rotate(-10deg);
+  transition-delay: 0.35s;
+}
+html[data-tour] [data-posted] [data-tour-stamp] svg {
+  opacity: 1;
+  transform: none;
+}
+
 /* the letter's stamp starts empty; the tour plane flies into it and becomes its picture */
 html[data-tour] [data-tour-stamp] svg {
   opacity: 0;

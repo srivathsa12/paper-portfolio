@@ -1,22 +1,82 @@
 "use client";
 
-// The contact section is a letter. Write on it, press "Fold and send":
-// the letter folds into thirds, flies off as a plane, and your mail app opens
-// with the letter already written. Nothing is stored on a server.
+// The last stop: a letter standing in an open airmail envelope.
+//
+// - The tour plane flies down and lands on the envelope's stamp, becoming the
+//   stamp's picture. The post office's cancel mark thumps on over it.
+// - You write on the letter. "Fold and send" (printed on the envelope) folds the
+//   letter, drops it into the envelope, closes the flap, postmarks it, and the
+//   envelope flies off. Then your mail app opens with the letter already written.
+//   Nothing is stored on a server.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { site } from "@/content/site";
 import s from "./ContactLetter.module.css";
 
 type State = "writing" | "sent";
 
+// today's date the way a postmark prints it: 17 DEC 2026
+function postDate() {
+  const d = new Date();
+  const m = d.toLocaleString("en-GB", { month: "short", timeZone: site.timeZone }).toUpperCase();
+  const day = d.toLocaleString("en-GB", { day: "2-digit", timeZone: site.timeZone });
+  const y = d.toLocaleString("en-GB", { year: "numeric", timeZone: site.timeZone });
+  return `${day} ${m} ${y}`;
+}
+
+function Postmark({ date }: { date: string }) {
+  return (
+    <svg className={s.postmark} data-postmark viewBox="0 0 220 96" aria-hidden="true">
+      {/* the wavy cancel lines run off to the left of the ring */}
+      {[30, 42, 54, 66].map((y) => (
+        <path
+          key={y}
+          d={`M2 ${y} q 9 -6 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      ))}
+      <circle cx="172" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="2.6" />
+      <circle cx="172" cy="48" r="31" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <defs>
+        <path id="pm-arc" d="M136 48 a36 36 0 0 1 72 0" />
+      </defs>
+      <text className={s.pmCity}>
+        <textPath href="#pm-arc" startOffset="50%" textAnchor="middle">
+          BENGALURU
+        </textPath>
+      </text>
+      <text x="172" y="53" textAnchor="middle" className={s.pmDate}>
+        {date}
+      </text>
+    </svg>
+  );
+}
+
 export default function ContactLetter() {
-  const sheet = useRef<HTMLFormElement>(null);
+  const post = useRef<HTMLDivElement>(null);
+  const letter = useRef<HTMLDivElement>(null);
+  const flap = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
   const [state, setState] = useState<State>("writing");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [date, setDate] = useState("");
+  const [posted, setPosted] = useState(false);
+
+  // the flap starts opened up behind the letter (set here so GSAP knows its angle)
+  useEffect(() => {
+    if (flap.current) gsap.set(flap.current, { rotationX: 180, transformOrigin: "50% 0%", zIndex: 1 });
+  }, [state]);
+
+  // the date is the visitor's today, so it's set after the page loads
+  useEffect(() => {
+    const t = setTimeout(() => setDate(postDate()), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   const send = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -36,22 +96,34 @@ export default function ContactLetter() {
       window.location.href = href;
       setState("sent");
     };
-    const el = sheet.current;
-    // the tour plane resting on the stamp flies off with the letter
-    window.dispatchEvent(new Event("tour:letter-sent"));
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return open();
+    const env = post.current;
+    const sheet = letter.current;
+    const lid = flap.current;
+    setPosted(true);
+    if (!env || !sheet || !lid || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.dispatchEvent(new Event("tour:letter-sent"));
+      return open();
+    }
+    // fold the letter, drop it in, close the flap, postmark, and away it goes
+    const drop = sheet.offsetHeight * 0.92;
     gsap
       .timeline({ onComplete: open })
-      .to(el, { scaleY: 0.36, duration: 0.45, ease: "power3.inOut" })
-      .to(el, { scaleX: 0.5, duration: 0.3, ease: "power3.inOut" }, "-=0.08")
-      .to(el, { x: "60vw", y: "-70vh", rotation: -28, scale: 0.12, autoAlpha: 0, duration: 0.8, ease: "power2.in" });
+      .to(sheet, { scaleY: 0.5, transformOrigin: "50% 100%", duration: 0.35, ease: "power3.inOut" })
+      .to(sheet, { y: drop, duration: 0.45, ease: "power2.in" }, "-=0.05")
+      .set(lid, { zIndex: 6 })
+      .to(lid, { rotationX: 0, duration: 0.42, ease: "power3.out" })
+      .to(env, { scale: 0.985, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out" })
+      .add(() => window.dispatchEvent(new Event("tour:letter-sent")))
+      .to(env, { y: -24, rotation: -3, duration: 0.3, ease: "power2.out" }, "+=0.15")
+      .to(env, { x: "70vw", y: "-90vh", rotation: -24, scale: 0.18, autoAlpha: 0, duration: 0.85, ease: "power2.in" });
   };
 
   const again = () => {
     setState("writing");
+    setPosted(false);
     window.dispatchEvent(new Event("tour:letter-reset"));
     requestAnimationFrame(() => {
-      if (sheet.current) gsap.fromTo(sheet.current, { autoAlpha: 0, y: 40, x: 0, rotation: 0, scale: 1, scaleX: 1, scaleY: 1 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" });
+      if (post.current) gsap.fromTo(post.current, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" });
     });
   };
 
@@ -68,8 +140,10 @@ export default function ContactLetter() {
   return (
     <div className={s.wrap}>
       <div className={s.side}>
+        <p className={`pen ${s.kicker}`}>last stop</p>
         <h2 id="contact-title" className={s.title}>
-          Write me a letter.
+          Write me
+          <br />a letter.
         </h2>
         <p className={s.lead}>{site.closing}</p>
         <div className={s.direct}>
@@ -95,48 +169,73 @@ export default function ContactLetter() {
       </div>
 
       {state === "writing" ? (
-        <form ref={sheet} className={s.letter} onSubmit={send} noValidate data-letter>
-          <div className={s.stamp} aria-hidden="true" data-tour-stamp>
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-              <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
-              <path d="M11 13.2 21.5 3" />
-            </svg>
-            <span>Bengaluru</span>
-            <span>₹5</span>
-          </div>
-          <p className={`pen ${s.dear}`}>Dear {site.shortName},</p>
-          <label className="sr-only" htmlFor="message">
-            Your message
-          </label>
-          <textarea
-            ref={body}
-            id="message"
-            name="message"
-            className={s.message}
-            rows={6}
-            placeholder="I saw your work and wanted to say…"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "letter-error" : undefined}
-          />
-          <div className={s.from}>
-            <label htmlFor="name" className="pen">
-              from,
-            </label>
-            <input id="name" name="name" className={s.name} autoComplete="name" placeholder="your name" />
-          </div>
-          {error && (
-            <p id="letter-error" className={s.error} role="alert">
-              {error}
-            </p>
-          )}
-          <div className={s.actions}>
-            <button type="submit" className={s.send}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M21 3 3 10.5l7 2.5m11-10-8 18-3-8m11-10L10 13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+        <form className={s.desk} onSubmit={send} noValidate data-letter>
+          <div ref={post} className={s.post} data-posted={posted ? "" : undefined}>
+            {/* the envelope's back and its open flap, behind the letter */}
+            <div className={s.back} aria-hidden="true" />
+            <div ref={flap} className={s.flap} aria-hidden="true" />
+
+            {/* the letter, standing up out of the envelope */}
+            <div ref={letter} className={s.letter}>
+              <p className={`pen ${s.dear}`}>Dear {site.shortName},</p>
+              <label className="sr-only" htmlFor="message">
+                Your message
+              </label>
+              <textarea
+                ref={body}
+                id="message"
+                name="message"
+                className={s.message}
+                rows={4}
+                placeholder="I saw your work and wanted to say…"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "letter-error" : undefined}
+              />
+              <div className={s.from}>
+                <label htmlFor="name" className="pen">
+                  from,
+                </label>
+                <input id="name" name="name" className={s.name} autoComplete="name" placeholder="your name" />
+              </div>
+            </div>
+
+            {/* the envelope's front pocket: address, stamp, postmark and the send button */}
+            <div className={s.front}>
+              <svg className={s.folds} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0 L50 58 L100 0" fill="none" />
               </svg>
-              Fold and send
-            </button>
-            <p className={s.note}>Opens your mail app with this letter inside.</p>
+              <p className={s.airmail} aria-hidden="true">
+                <span>Par avion</span>
+                <span>By air mail</span>
+              </p>
+              <div className={s.stamp} aria-hidden="true" data-tour-stamp>
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+                  <path d="M2.5 11.2 21.5 3 14.8 21 11 13.2Z" />
+                  <path d="M11 13.2 21.5 3" />
+                </svg>
+                <span>₹5</span>
+              </div>
+              <Postmark date={date} />
+              <p className={`pen ${s.address}`} aria-hidden="true">
+                {site.name}
+                <br />
+                {site.location}
+              </p>
+              <div className={s.actions}>
+                {error && (
+                  <p id="letter-error" className={s.error} role="alert">
+                    {error}
+                  </p>
+                )}
+                <button type="submit" className={s.send}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M21 3 3 10.5l7 2.5m11-10-8 18-3-8m11-10L10 13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+                  </svg>
+                  Fold and send
+                </button>
+                <p className={s.note}>Opens your mail app with this letter inside.</p>
+              </div>
+            </div>
           </div>
         </form>
       ) : (

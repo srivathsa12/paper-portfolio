@@ -8,13 +8,20 @@
   display: grid;
   gap: 22px;
   align-content: start;
-  position: sticky;
-  top: 120px;
+  padding-top: clamp(12px, 3vw, 48px);
+}
+.kicker {
+  margin: 0;
+  font-size: 26px;
+  color: var(--pen);
+  transform: rotate(-3deg);
+  transform-origin: left;
 }
 .title {
-  font-size: var(--t-h2);
-  line-height: 1;
-  letter-spacing: -0.045em;
+  font-size: clamp(52px, 1rem + 5.4vw, 112px);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
 }
 .lead {
   max-width: 30ch;
@@ -79,31 +86,76 @@
   min-height: 44px;
 }
 
-/* ---------- the letter itself: ruled writing paper in an airmail border ---------- */
-.letter {
-  --line: 38px;
+/* ---------- the post: a letter standing in an open airmail envelope ---------- */
+/* Layers, back to front: envelope back, open flap, letter, front pocket. */
+.desk {
+  min-width: 0;
+}
+.post {
+  /* sized to the screen's height too, so the whole post fits in view */
+  --env: clamp(220px, min(24vw, 34svh), 290px); /* the envelope's height */
+  --rise: clamp(236px, min(25vw, 36svh), 320px); /* how much letter stands above it */
   position: relative;
-  border: 12px solid transparent;
-  border-image: repeating-linear-gradient(
-      -45deg,
-      var(--airmail-red) 0 16px,
-      #fffdf8 16px 24px,
-      var(--pen) 24px 40px,
-      #fffdf8 40px 48px
-    )
-    12;
-  display: grid;
-  gap: 6px;
-  padding: clamp(28px, 4vw, 52px) clamp(24px, 4vw, 56px) clamp(24px, 3vw, 40px);
-  background-color: var(--paper-hi);
-  background-image:
-    linear-gradient(90deg, transparent 52px, rgba(219, 68, 55, 0.28) 52px, rgba(219, 68, 55, 0.28) 53.5px, transparent 53.5px);
+  height: calc(var(--rise) + var(--env));
+  margin-top: clamp(40px, 6vw, 90px); /* room for the open flap */
+  perspective: 1100px;
+}
+.back,
+.front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--env);
+  border-radius: 6px;
+}
+.back {
+  z-index: 1;
+  background: #e6dfd0;
   box-shadow:
     0 1px 1px rgba(18, 19, 23, 0.06),
-    0 3px 8px rgba(18, 19, 23, 0.05),
-    0 30px 60px -30px rgba(18, 19, 23, 0.42);
-  transform-origin: 50% 50%;
-  transform: rotate(-0.8deg);
+    0 40px 70px -36px rgba(18, 19, 23, 0.5);
+}
+/* the flap, opened up behind the letter. On sending it folds down over the front. */
+.flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--env));
+  z-index: 1;
+  height: calc(var(--env) * 0.6);
+  background: linear-gradient(#ddd5c4, #e9e2d3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transform: rotateX(180deg);
+  backface-visibility: visible;
+}
+.letter {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  right: 6%;
+  top: 0;
+  bottom: calc(var(--env) * 0.5);
+  --line: 34px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: clamp(22px, 2.6vw, 34px) clamp(22px, 3vw, 40px) 0 clamp(52px, 5vw, 70px);
+  background-color: var(--paper-hi);
+  /* the red margin rule of writing paper */
+  background-image: linear-gradient(
+    90deg,
+    transparent calc(clamp(52px, 5vw, 70px) - 14px),
+    rgba(219, 68, 55, 0.3) calc(clamp(52px, 5vw, 70px) - 14px),
+    rgba(219, 68, 55, 0.3) calc(clamp(52px, 5vw, 70px) - 12.5px),
+    transparent calc(clamp(52px, 5vw, 70px) - 12.5px)
+  );
+  box-shadow:
+    0 1px 1px rgba(18, 19, 23, 0.06),
+    0 -2px 10px rgba(18, 19, 23, 0.05);
+  transform: rotate(-1.2deg);
+  transform-origin: 50% 100%;
 }
 .dear {
   font-size: 28px;
@@ -118,12 +170,12 @@
   font-family: var(--font-pen);
   font-size: 22px;
   line-height: var(--line);
-  resize: vertical;
+  resize: none;
   outline: none;
 }
 /* ruled lines live on the writing area itself, so the words always sit on them */
 .message {
-  min-height: calc(var(--line) * 6);
+  height: calc(var(--line) * 4);
   background-image: linear-gradient(transparent calc(var(--line) - 1px), rgba(36, 69, 219, 0.18) calc(var(--line) - 1px));
   background-size: 100% var(--line);
   background-attachment: local;
@@ -134,7 +186,7 @@
 }
 .message:focus-visible,
 .name:focus-visible {
-  background: rgba(36, 69, 219, 0.04);
+  background-color: rgba(36, 69, 219, 0.04);
   box-shadow: 0 0 0 2px var(--pen);
   border-radius: 3px;
 }
@@ -149,20 +201,84 @@
   max-width: 14ch;
   font-size: 24px;
 }
-.error {
+
+/* the front pocket */
+.front {
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  padding: 22px 26px 22px 28px;
+  /* the airmail border, stripes running round the edge */
+  border: 9px solid transparent;
+  border-image: repeating-linear-gradient(
+      -45deg,
+      var(--airmail-red) 0 14px,
+      #f3eee3 14px 21px,
+      var(--pen) 21px 35px,
+      #f3eee3 35px 42px
+    )
+    9;
+  background: #f3eee3;
+  box-shadow:
+    0 -1px 0 rgba(18, 19, 23, 0.06),
+    0 1px 2px rgba(18, 19, 23, 0.08);
+}
+/* the pocket's side flaps, as two faint creases meeting in the middle */
+.folds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.folds path {
+  stroke: rgba(18, 19, 23, 0.1);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.airmail {
+  position: relative;
   justify-self: start;
+  display: grid;
+  padding: 5px 9px;
+  border: 1.5px solid var(--pen);
+  color: var(--pen);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.airmail span:last-child {
+  color: var(--airmail-red);
+}
+.address {
+  position: relative;
+  grid-column: 1;
+  align-self: center;
+  margin: 10px 0 0 clamp(0px, 4vw, 56px);
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.25;
+  color: var(--pen);
+}
+.actions {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.error {
+  flex-basis: 100%;
+  justify-self: start;
+  margin: 0;
   padding: 4px 10px;
   border-radius: 4px;
   background: rgba(219, 68, 55, 0.1);
   color: #a3261b;
   font-size: 15px;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-  margin-top: 18px;
 }
 .send {
   display: inline-flex;
@@ -177,6 +293,7 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(36, 69, 219, 0.7);
   transition:
     background-color var(--d-fast) var(--ease-out),
     transform var(--d-fast) var(--ease-out);
@@ -196,6 +313,32 @@
 .note {
   font-size: var(--t-small);
   color: var(--ink-3);
+}
+
+/* the post office's cancel mark, over the stamp */
+.postmark {
+  position: absolute;
+  top: 14px;
+  right: 84px;
+  width: 200px;
+  height: auto;
+  color: rgba(28, 30, 38, 0.72);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  transform: rotate(-10deg);
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pmCity {
+  font: 700 9.5px/1 var(--font-sans);
+  letter-spacing: 0.14em;
+  fill: currentColor;
+}
+.pmDate {
+  font: 700 9px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  fill: currentColor;
 }
 
 /* ---------- after sending ---------- */
@@ -237,16 +380,25 @@
   .side {
     position: static;
   }
-  .letter {
-    transform: none;
+  .post {
+    --env: 300px;
+    --rise: 290px;
+  }
+  .address {
+    margin-left: 0;
+  }
+  .postmark {
+    width: 150px;
+    right: 62px;
   }
 }
 
 /* the stamp in the corner, with a perforated edge */
 .stamp {
-  position: absolute;
-  top: 18px;
-  right: 18px;
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -269,8 +421,6 @@
 @media (max-width: 860px) {
   .stamp {
     width: 64px;
-    top: 10px;
-    right: 10px;
   }
   .stamp svg {
     width: 24px;

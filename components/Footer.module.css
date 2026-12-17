@@ -1,7 +1,6 @@
 /* The footer is a slightly darker sheet underneath; the page above is torn off. */
 .footer {
   position: relative;
-  margin-top: clamp(24px, 4vw, 56px);
   padding: 72px 0 48px;
   background: #e9e4d8;
 }

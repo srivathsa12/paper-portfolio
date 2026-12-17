@@ -384,7 +384,7 @@ export default function TourPlane() {
               want: { ...p, h: P1.h + (P2.h - P1.h) * t + Math.sin(t * Math.PI) * 0.35 },
               visible: 1,
               stop: "transit",
-              dots: st.name !== "intro",
+              dots: true,
             };
           }
         }
