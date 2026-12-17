@@ -165,10 +165,10 @@ export default function JourneyHero() {
         {
           backgroundSize: "100% 70%",
           duration: 0.03,
-          stagger: 0.025,
+          stagger: 0.012,
           ease: "power2.out",
         },
-        0.88,
+        0.862,
       );
 
     // The fold story, choreographed to the real folds of the paper.
@@ -343,8 +343,8 @@ export default function JourneyHero() {
       put();
       tl.to(
         fly,
-        { t: 1, duration: 0.09, ease: "power1.inOut", onUpdate: put },
-        0.855,
+        { t: 1, duration: 0.05, ease: "none", onUpdate: put },
+        0.9,
       );
     }
 

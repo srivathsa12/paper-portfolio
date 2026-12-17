@@ -417,6 +417,7 @@
 }
 .plane {
   z-index: 4;
+  transition: opacity 0.25s;
 }
 .cardList {
   position: relative;

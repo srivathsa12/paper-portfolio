@@ -175,6 +175,14 @@ export default function FlightCards() {
       const deg = (angle * 180) / Math.PI;
       pl.style.transform = `translate(${x}px, ${y}px) rotate(${deg}deg) scale(${size}, ${size * (1 - Math.abs(bank) * 0.45)})`;
       pl.style.zIndex = under ? "0" : "4";
+      // only while it's actually flying; before and after, the tour plane has the controls
+      const flying = target.s > 0.003 && target.s < 0.997 ? "1" : "0";
+      // tell the tour plane where this plane is, so they hand over without a jump
+      el.dataset.flying = flying;
+      el.dataset.px = x.toFixed(1);
+      el.dataset.py = y.toFixed(1);
+      pl.style.opacity = flying;
+      sh.style.visibility = flying === "1" ? "visible" : "hidden";
       // the shadow falls further from a higher plane, and softens
       const lift = clamp(h, 0, 1);
       sh.style.transform = `translate(${x + 8 + lift * 30}px, ${y + 12 + lift * 46}px) rotate(${deg}deg) scale(${size})`;
