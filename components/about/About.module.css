@@ -16,7 +16,8 @@
     38px 38px;
   background-position: -1px -1px;
   padding-block: clamp(80px, 9vw, 140px);
-  overflow: hidden;
+  /* clip, not hidden: hidden would stop the passport stage from staying in place */
+  overflow: clip;
 }
 /* the mat's 45° guide lines, printed faintly in one corner */
 .about::after {
@@ -345,9 +346,16 @@
   }
 }
 
-/* ---------- the flight so far: index cards on a dashed line ---------- */
+/* ---------- the flight so far: cards on the mat, a plane flying through ---------- */
 .flight {
   margin-top: clamp(64px, 8vw, 120px);
+}
+.flightHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
 }
 .flightTitle {
   font-size: var(--t-h2);
@@ -355,52 +363,60 @@
   letter-spacing: -0.045em;
   color: #fff;
 }
-.cards {
-  position: relative;
-  margin-top: 24px;
-  padding-top: 150px;
+.head .hint,
+.flightHead .flightHint {
+  font-size: 22px;
+  color: var(--sticky);
+  transform: rotate(-2deg);
 }
-
-/* the route through the scattered cards: one layer under them, one over */
 .scatter {
   position: relative;
-  height: 470px;
-  margin-top: 36px;
+  height: 580px;
+  margin-top: 40px;
+  cursor: crosshair;
 }
-.route {
+.trailLayer,
+.gustLayer {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   pointer-events: none;
 }
-.routeUnder {
+.trailLayer {
   z-index: 0;
 }
-.routeOver {
-  z-index: 2;
-  /* lying on top of the cards, the line casts a faint shadow on the paper */
-  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.28));
+.gustLayer {
+  z-index: 5;
 }
-/* the plane flies a little above the paper: a soft shadow below and behind it */
-.routePlane {
-  filter: drop-shadow(-3px 7px 3px rgba(0, 0, 0, 0.35));
-}
-.waveDots,
-.waveInk {
+.trail {
   fill: none;
-  stroke-linecap: round;
-}
-.waveDots {
   stroke: rgba(255, 255, 255, 0.6);
-  stroke-width: 2.5;
-  stroke-dasharray: 0.1 11;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 10;
 }
-/* the yellow line drawn behind the plane: a solid stroke cut to length */
-.waveInk {
-  stroke: var(--sticky);
-  stroke-width: 3.5;
-  stroke-dasharray: 0 100000;
+.plane,
+.planeShadow {
+  position: absolute;
+  left: -28px;
+  top: -20px;
+  width: 56px;
+  height: 40px;
+  pointer-events: none;
+  will-change: transform;
+}
+.plane svg,
+.planeShadow svg {
+  display: block;
+}
+.planeShadow {
+  z-index: 3;
+  opacity: 0;
+}
+.plane {
+  z-index: 4;
 }
 .cardList {
   position: relative;
@@ -410,14 +426,15 @@
   padding: 0;
   list-style: none;
 }
-.cardList .card {
+.card {
+  --wx: 0px;
+  --wy: 0px;
+  --wr: 0deg;
+  --lift: 0;
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 18%;
-}
-.card {
-  position: relative;
+  width: 17.5%;
   padding: 26px 18px 22px;
   background-color: #fffdf6;
   background-image:
@@ -426,10 +443,13 @@
   background-size: 100% 100%, 100% 28px;
   background-position: 0 0, 0 38px;
   color: var(--ink);
-  transform: rotate(var(--r));
+  transform-origin: 50% 0%;
+  transform: perspective(900px) translate(var(--wx), var(--wy)) rotate(calc(var(--r) + var(--wr)))
+    rotateX(calc(var(--lift) * -14deg));
+  /* the shadow grows as the card lifts off the mat */
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.12),
-    0 12px 24px -12px rgba(0, 0, 0, 0.5);
+    0 calc(12px + var(--lift) * 14px) calc(24px + var(--lift) * 18px) -12px rgba(0, 0, 0, calc(0.5 + var(--lift) * 0.15));
 }
 .cardWhen {
   font-size: 20px;
@@ -437,22 +457,21 @@
 }
 .cardTitle {
   margin-top: 6px;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
 .cardText {
   margin-top: 8px;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--ink-2);
 }
-/* a rubber stamp lands once the plane has passed */
 .stamp {
   position: absolute;
   right: 10px;
-  top: 14px;
+  top: 16px;
   padding: 2px 8px;
   border: 2px solid var(--airmail-red);
   border-radius: 4px;
@@ -470,6 +489,45 @@
 .card[data-passed] .stamp {
   opacity: 0.85;
   transform: rotate(-12deg) scale(1);
+}
+
+/* a gust of wind from a click */
+.gustRing {
+  fill: none;
+  stroke: var(--sticky);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gust-ring 0.7s var(--ease-out) forwards;
+}
+.gustLine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.35 1;
+  stroke-dashoffset: 0.35;
+  animation: gust-line 0.9s var(--ease-out) forwards;
+}
+@keyframes gust-ring {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes gust-line {
+  from {
+    stroke-dashoffset: 0.35;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
 }
 
 /* ---------- smaller screens: a tidy pile, no dragging ---------- */
@@ -515,23 +573,31 @@
   .cardList {
     grid-template-columns: 1fr;
   }
-  .wave {
-    display: none;
-  }
-  .scatter {
+  .flight {
     height: auto;
   }
-  .cardList .card {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: auto;
-  }
-  .cardList {
-    display: grid;
-    gap: 18px;
-  }
-  .cards {
+  .flightStage {
+    position: static;
+    height: auto;
+    grid-template-columns: 1fr;
     padding-top: 0;
+  }
+  .trip,
+  .trip[data-on] {
+    opacity: 1;
+  }
+  .passport {
+    margin-top: 12px;
+  }
+  .visaRows,
+  .visaMrz {
+    display: none;
+  }
+  .visaName {
+    font-size: 12px;
+  }
+  .tripText {
+    max-height: none;
+    margin-top: 6px;
   }
 }
