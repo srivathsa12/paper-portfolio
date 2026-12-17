@@ -428,6 +428,12 @@ html[data-tour] [data-tour-marker] svg {
   }
 }
 
+/* the project sheets are dealt in with transforms as you scroll: give each its
+   own layer, so moving them never repaints the sheet and its shadow */
+[data-deal] {
+  will-change: transform;
+}
+
 /* the letter's stamp starts empty; the tour plane flies into it and becomes its picture */
 html[data-tour] [data-tour-stamp] svg {
   opacity: 0;

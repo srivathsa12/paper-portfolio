@@ -431,6 +431,8 @@ export default function JourneyHero() {
             shadows="variance"
             dpr={[1, 1.75]}
             frameloop={live && !covered ? "always" : "never"}
+            // hidden too, not just paused: the browser then skips it entirely
+            style={{ visibility: covered ? "hidden" : "visible" }}
             camera={{ position: [0, 6.4, 3.3], fov: 30 }}
             gl={{ antialias: true, powerPreference: "high-performance" }}
             onCreated={() => {

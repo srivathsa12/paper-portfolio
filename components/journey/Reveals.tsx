@@ -16,22 +16,10 @@ export default function Reveals() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // 1. Each section is a sheet laid over the last: it rises in slightly
-      //    smaller, tilted and with rounded corners, and settles flat and full.
-      gsap.utils.toArray<HTMLElement>("[data-layer]").forEach((el, i) => {
-        gsap.fromTo(
-          el,
-          // transform only (rounding the corners as it goes repainted the whole
-          // section every frame), and locked to the scroll so it never trails behind
-          { scale: 0.94, rotation: i % 2 ? -1 : 1, transformOrigin: "50% 0%" },
-          {
-            scale: 1,
-            rotation: 0,
-            ease: "none",
-            scrollTrigger: { trigger: el, start: "top bottom", end: "top 18%", scrub: true },
-          },
-        );
-      });
+      // 1. (Sections used to scale and tilt in as they slid over the one before.
+      //    That repainted a whole page-sized section on every frame and made
+      //    scrolling stutter. Now the overlap, rounded top edge and shadow alone
+      //    make each section read as a sheet laid on top, at no cost.)
 
       // 2. The About statement inks in word by word as you read down.
       document.querySelectorAll<HTMLElement>("[data-ink]").forEach((el) => {

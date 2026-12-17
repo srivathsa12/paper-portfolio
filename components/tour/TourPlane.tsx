@@ -5,8 +5,8 @@
 //
 // Stops, in order:
 //   intro   sweeps round the intro statement, then flies the pen-drawn loop
-//   work    rides inside the row of the project at the middle of the screen, and
-//           glides down to the next name as it reaches the middle
+//   work    rides inside the highlighted project's row, pointing at its name,
+//           and glides to the next row when the highlight moves
 //   desk    one lazy S over the About desk, then down the mat's left margin
 //   flight  hands over to the plane inside "The flight so far" (it weaves
 //           over and under those cards), then takes the controls back
@@ -167,32 +167,50 @@ export default function TourPlane() {
       return along(curve(keys), ease(t / SCENIC) * 0.15 + (t / SCENIC) * 0.85);
     };
 
-    // WORK: the plane rides beside the project name nearest the middle of the
-    // screen (the one that's active), moving with the page; as the next name
-    // comes up to the middle, it glides down to it. All from the scroll, so
-    // scrolling back runs it backwards exactly.
-    const workAt = (S: number): Pt => {
-      // one point per row: inside the row's left end (the active name slides over
-      // to make room), level with the middle of the name
-      const rows = Array.from(document.querySelectorAll("li[data-row]"));
-      if (!rows.length) return { x: 0, y: 0, h: 0.2 };
-      const pts = rows.map((row) => {
-        const r = row.getBoundingClientRect();
-        const t = row.querySelector("a > span")?.getBoundingClientRect() ?? r;
-        return { x: r.left + 26, y: t.top + t.height / 2 };
-      });
-      // the middle of the screen at scroll S, in today's screen coordinates
-      const line = vh() * 0.5 + (S - window.scrollY);
-      let k = 0;
-      while (k < pts.length - 1 && pts[k + 1].y <= line) k++;
-      const A = pts[k];
-      const B = pts[Math.min(k + 1, pts.length - 1)];
-      const span = B.y - A.y;
-      const u = span > 0 ? clamp((line - A.y) / span, 0, 1) : 0;
-      // hold on this name, then glide to the next while the gap crosses the middle
-      const g = ease(clamp((u - 0.3) / 0.4, 0, 1));
-      return { x: A.x + (B.x - A.x) * g, y: A.y + (B.y - A.y) * g, h: 0.2 + Math.sin(g * Math.PI) * 0.25 };
+    // WORK: the plane rides inside the row of the active project (the one that's
+    // highlighted; that row's name slides over to make room), pointing at the name.
+    // When the active project changes, it glides to the new row (0.4s), tilting
+    // the way it's going. The highlighted row is the only thing it listens to, so
+    // the plane and the highlight can never disagree.
+    // Row positions are measured only when the active row changes (or the page
+    // resizes), and kept in page coordinates: nothing is measured every frame.
+    const work = { idx: -1, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, start: 0, tilt: 0 };
+    const rowPoint = (row: Element) => {
+      const r = row.getBoundingClientRect();
+      const t = row.querySelector("a > span")?.getBoundingClientRect() ?? r;
+      return { x: r.left + 26 + window.scrollX, y: t.top + t.height / 2 + window.scrollY };
     };
+    const GLIDE = 400;
+    const workAt = (): Pt => {
+      const active = document.querySelector("li[data-row][data-active]") ?? document.querySelector("li[data-row]");
+      if (!active) return { x: 0, y: 0, h: 0.2 };
+      const idx = Number((active as HTMLElement).dataset.row);
+      const now = performance.now();
+      const u = clamp((now - work.start) / GLIDE, 0, 1);
+      const e = ease(u);
+      if (idx !== work.idx) {
+        const here = work.idx < 0 ? rowPoint(active) : { x: work.from.x + (work.to.x - work.from.x) * e, y: work.from.y + (work.to.y - work.from.y) * e };
+        work.from = here;
+        work.to = rowPoint(active);
+        work.start = work.idx < 0 ? now - GLIDE : now;
+        work.idx = idx;
+      }
+      const v = clamp((now - work.start) / GLIDE, 0, 1);
+      const g = ease(v);
+      // tilt nose-down going down the list, nose-up going back up, level when it arrives
+      work.tilt = Math.sign(work.to.y - work.from.y) * Math.sin(v * Math.PI) * 0.45;
+      const bob = Math.sin(now / 700) * 2.5; // it hovers, not parked
+      return {
+        x: work.from.x + (work.to.x - work.from.x) * g - window.scrollX,
+        y: work.from.y + (work.to.y - work.from.y) * g + bob - window.scrollY,
+        h: 0.2 + Math.sin(v * Math.PI) * 0.25,
+      };
+    };
+    const remeasure = () => {
+      const active = document.querySelector("li[data-row][data-active]");
+      if (active && work.idx >= 0) work.to = work.from = rowPoint(active);
+    };
+    window.addEventListener("resize", remeasure);
 
     // DESK: one long, lazy S over the desk, high, its shadow on the things below:
     // in at the top left (where the work list ended), out to the right, back across
@@ -236,7 +254,7 @@ export default function TourPlane() {
           const list = el.parentElement as HTMLElement;
           return [pageTop(list) - vh() * 0.4, pageTop(list) + list.offsetHeight - vh() * 0.45];
         },
-        at: (_el, _t, S) => workAt(S),
+        at: () => workAt(),
       },
       {
         name: "desk",
@@ -422,14 +440,14 @@ export default function TourPlane() {
       // which way it faces: along the route a little ahead, not the way the screen moved
       let heading = angle;
       if (here.stop === "letter") heading = -0.5;
+      else if (here.stop === "work") heading = work.tilt; // points at the name, tilts as it glides
       else if (here.want) {
         const ahead = where(S + 10).want;
         const behind = where(S - 10).want;
         if (ahead && behind) {
           const dx = ahead.x - behind.x;
           const dy = ahead.y - behind.y;
-          if (here.stop === "work") heading = clamp(Math.atan2(dy, 30), -0.9, 0.9); // points at the name, tilts as it glides
-          else if (Math.hypot(dx, dy) > 0.8) heading = Math.atan2(dy, dx);
+          if (Math.hypot(dx, dy) > 0.8) heading = Math.atan2(dy, dx);
         }
       }
       const turn = wrap(heading - angle);
@@ -482,6 +500,7 @@ export default function TourPlane() {
       stageLayer?.remove();
       delete document.documentElement.dataset.tour;
       window.removeEventListener("pointerdown", gust);
+      window.removeEventListener("resize", remeasure);
       window.removeEventListener("tour:letter-sent", onSent);
       window.removeEventListener("tour:letter-reset", onReset);
     };
