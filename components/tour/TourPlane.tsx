@@ -41,6 +41,9 @@ type Stop = {
   at: (el: Element, t: number, S: number) => Pt;
   hidden?: boolean; // another plane is flying here (the flight section)
   phone?: boolean; // also used on phones
+  // how far the page has carried this stop's element up the screen by scroll Y.
+  // Plain page content: Y itself. Pinned content stops moving while it's pinned.
+  moved?: (Y: number) => number;
 };
 
 // the flight section's plane reports where it is here (no DOM writes every frame)
@@ -163,36 +166,54 @@ export default function TourPlane() {
     // It never crosses the words. Each highlight paints in while the plane is
     // on its stretch of the flight, the last one during the little loop. Its trail is dots that fade, so no old path is left lying about.
     const marks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-hl]"));
+    // The intro's points are measured from the pinned hero stage (not the
+    // window), so they stay attached to it after it lets go and scrolls away.
     const introKeys = (el: Element): Pt[] => {
       const r = el.getBoundingClientRect();
-      const W = vw();
-      const H = vh();
-      const left = (d: number) => Math.max(r.left - d, 34);
-      const right = Math.max(r.right, W * 0.45);
+      const st = (q("[data-stage]") as HTMLElement | null)?.getBoundingClientRect();
+      const ox = st?.left ?? 0;
+      const oy = st?.top ?? 0;
+      const W = st?.width ?? vw();
+      const H = Math.min(st?.height ?? vh(), vh());
+      const X = (f: number) => ox + W * f;
+      const Y = (f: number) => oy + H * f;
+      const left = (d: number) => Math.max(r.left - d, ox + 34);
+      const right = Math.max(r.right, X(0.45));
       // a small loop to the right of the statement
-      const lx = Math.min(right + W * 0.12, W * 0.66);
+      const lx = Math.min(right + W * 0.12, X(0.66));
       const ly = r.top + r.height * 0.62;
       const rr = Math.min(W * 0.05, H * 0.08, 70);
       // on a phone the words fill the width: round the statement and away, no loop
       if (W < 700)
         return [
-          { x: W + 50, y: H * 0.05, h: 1 },
-          { x: W * 0.7, y: Math.max(r.top - H * 0.1, 90), h: 0.95 },
-          { x: W * 0.3, y: Math.max(r.top - H * 0.07, 96), h: 0.9 },
-          { x: 24, y: r.top + r.height * 0.2, h: 0.85 },
-          { x: 22, y: r.top + r.height * 0.6, h: 0.8 },
-          { x: W * 0.2, y: r.bottom + H * 0.05, h: 0.75 },
-          { x: W * 0.5, y: r.bottom + H * 0.09, h: 0.75 },
-          { x: W * 0.8, y: r.bottom + H * 0.08, h: 0.8 },
-          { x: W - 26, y: r.bottom + H * 0.16, h: 0.85 },
-          { x: W * 0.8, y: H * 0.95, h: 0.85 },
-          { x: W * 0.6, y: H * 1.1, h: 0.85 },
+          { x: X(1) + 50, y: Y(0.05), h: 1 },
+          { x: X(0.7), y: Math.max(r.top - H * 0.1, oy + 90), h: 0.95 },
+          { x: X(0.3), y: Math.max(r.top - H * 0.07, oy + 96), h: 0.9 },
+          { x: ox + 24, y: r.top + r.height * 0.2, h: 0.85 },
+          { x: ox + 22, y: r.top + r.height * 0.6, h: 0.8 },
+          { x: X(0.2), y: r.bottom + H * 0.05, h: 0.75 },
+          { x: X(0.5), y: r.bottom + H * 0.09, h: 0.75 },
+          { x: X(0.8), y: r.bottom + H * 0.08, h: 0.8 },
+          { x: X(1) - 26, y: r.bottom + H * 0.16, h: 0.85 },
+          { x: X(0.8), y: Y(0.95), h: 0.85 },
+          { x: X(0.6), y: Y(1.1), h: 0.85 },
         ];
+      // where the plane will sit on the work rail once that section pins, in this
+      // stage's coordinates: the intro ends just above and to the right of it,
+      // so the plane can wait there while the work page slides up beneath it
+      const railEl = q("[data-tour-marker]");
+      const workStop = stops.find((x) => x.name === "work");
+      let dock = { x: X(0.55), y: Y(0.3) };
+      if (railEl && workStop?.moved) {
+        const [ps] = workStop.window(railEl);
+        const p0 = workAt(railEl, 0);
+        dock = { x: ox + p0.x, y: oy + p0.y + workStop.moved(window.scrollY) - workStop.moved(ps) - (st ? st.top - oy : 0) };
+      }
       return [
-        { x: W + 50, y: H * 0.05, h: 1 },
-        { x: W * 0.84, y: H * 0.14, h: 1 },
-        { x: W * 0.62, y: Math.max(r.top - H * 0.14, 96), h: 0.95 },
-        { x: r.left + r.width * 0.25, y: Math.max(r.top - H * 0.09, 100), h: 0.9 },
+        { x: X(1) + 50, y: Y(0.05), h: 1 },
+        { x: X(0.84), y: Y(0.14), h: 1 },
+        { x: X(0.62), y: Math.max(r.top - H * 0.14, oy + 96), h: 0.95 },
+        { x: r.left + r.width * 0.25, y: Math.max(r.top - H * 0.09, oy + 100), h: 0.9 },
         { x: left(W * 0.07), y: r.top + r.height * 0.12, h: 0.85 },
         { x: left(W * 0.1), y: r.top + r.height * 0.55, h: 0.8 },
         { x: left(W * 0.06), y: r.bottom + H * 0.02, h: 0.75 },
@@ -205,12 +226,12 @@ export default function TourPlane() {
         { x: lx, y: ly + rr, h: 0.95 },
         { x: lx - rr * 0.8, y: ly, h: 0.9 },
         { x: lx + rr * 0.4, y: ly - rr * 1.9, h: 0.95 },
-        // the big turn by the right edge
-        { x: W * 0.8, y: r.top - H * 0.02, h: 1 },
-        { x: W * 0.93, y: r.top + r.height * 0.35, h: 1 },
-        { x: W * 0.87, y: r.bottom + H * 0.04, h: 0.95 },
-        { x: W * 0.72, y: H * 0.92, h: 0.9 },
-        { x: W * 0.58, y: H * 1.1, h: 0.85 },
+        // the big turn by the right edge, then back round to wait above the rail
+        { x: X(0.8), y: r.top - H * 0.02, h: 1 },
+        { x: X(0.93), y: r.top + r.height * 0.35, h: 1 },
+        { x: X(0.86), y: r.bottom + H * 0.02, h: 0.95 },
+        { x: dock.x + W * 0.16, y: dock.y + H * 0.12, h: 0.7 },
+        { x: dock.x + 70, y: dock.y - 30, h: 0.5 },
       ];
     };
     const introAt = (el: Element, t: number): Pt => along(curve(introKeys(el)), ease(t) * 0.12 + t * 0.88);
@@ -317,6 +338,8 @@ export default function TourPlane() {
         el: () => q("[data-hl]")?.closest("p")?.parentElement ?? null,
         window: () => [heroAt(0.835), heroAt(0.99)],
         at: (el, t) => introAt(el, t),
+        // pinned until the hero's track ends
+        moved: (Y) => Math.max(Y, heroAt(1)),
       },
       {
         name: "work",
@@ -329,6 +352,14 @@ export default function TourPlane() {
           return [top, top + tr.offsetHeight - (vh() - 76)];
         },
         at: (el, t) => workAt(el, t),
+        // pinned while its stretch of scroll lasts
+        moved: (Y) => {
+          const tr = q("[data-work-track]") as HTMLElement | null;
+          if (!tr) return Y;
+          const ps = pageTop(tr) - 76;
+          const pe = ps + tr.offsetHeight - (vh() - 76);
+          return Y - (clamp(Y, ps, pe) - ps);
+        },
       },
       {
         name: "desk",
@@ -426,10 +457,21 @@ export default function TourPlane() {
             // stop continues (Catmull-Rom through the points either side): no corners
             const t = clamp((S - b) / (na - b), 0, 1);
             const span = nb === Number.POSITIVE_INFINITY ? vh() : nb - na;
-            const P0 = atS(0.92);
-            const P1 = atS(1);
-            const P2 = next.at(nel, 0, na);
-            const P3 = next.at(nel, 0.08, na + span * 0.08);
+            // Each end is taken where it will be on screen at its own moment (the
+            // page carries things up the screen as you scroll, pinned ones aside),
+            // so the plane flies one fixed curve across the screen while the page
+            // slides beneath it: no drop and no climb, and it lands exactly on its
+            // next spot the moment that stop begins.
+            const at = (stp: Stop, e: Element, t2: number, X: number): Pt => {
+              const p = stp.at(e, t2, X);
+              const mv = stp.moved ?? ((Y: number) => Y);
+              // (the page is measured as it is now, at the real scroll position)
+              return { ...p, y: p.y + mv(window.scrollY) - mv(X) };
+            };
+            const P0 = at(st, el, 0.92, a + 0.92 * (b - a));
+            const P1 = at(st, el, 1, b);
+            const P2 = at(next, nel, 0, na);
+            const P3 = at(next, nel, 0.08, na + span * 0.08);
             const p = cr(P0, P1, P2, P3, ease(t) * 0.3 + t * 0.7);
             return {
               want: { ...p, h: P1.h + (P2.h - P1.h) * t + Math.sin(t * Math.PI) * 0.35 },
