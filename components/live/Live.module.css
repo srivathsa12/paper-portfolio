@@ -1,0 +1,202 @@
+/* The working pieces on the Work sheets. They sit on the sheet's graph paper,
+   drawn in the same blue pen, the same size as the drawings they replace. */
+.live {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  cursor: auto;
+  color: var(--ink);
+}
+
+/* ---------- tokens (LLM Pipeline Explorer) ---------- */
+.field {
+  display: block;
+}
+.input {
+  width: 100%;
+  padding: 2px 2px 4px;
+  border: 0;
+  border-bottom: 1.5px solid var(--pen);
+  background: transparent;
+  color: var(--pen);
+  font-family: var(--font-pen);
+  font-size: 21px;
+  outline: none;
+}
+.input:focus-visible {
+  background: rgba(36, 69, 219, 0.05);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 9.6em;
+  overflow: hidden;
+}
+.chip {
+  display: grid;
+  justify-items: center;
+  min-width: 34px;
+  padding: 4px 8px 3px;
+  border: 1.5px solid rgba(18, 19, 23, 0.7);
+  border-radius: 4px;
+  background: var(--tint);
+  animation: chip-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(min(var(--i), 12) * 18ms);
+}
+.word {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.num {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+.note {
+  margin: 0;
+  font-size: 18px;
+  color: var(--pen);
+}
+
+/* ---------- temperature (LLM Playground) ---------- */
+.prompt {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.blank,
+.filled {
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 0 4px;
+  border-bottom: 1.5px dashed var(--pen);
+  color: var(--pen);
+  font-family: var(--font-pen);
+  font-size: 20px;
+  font-weight: 400;
+}
+.filled {
+  animation: chip-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.bars {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 4.2em 1fr 3em;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.barWord {
+  font-weight: 600;
+}
+.track {
+  height: 12px;
+  border: 1.5px solid rgba(18, 19, 23, 0.7);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--sticky);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-out);
+}
+.pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.slider {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 160px;
+  font-size: 18px;
+  color: var(--pen);
+}
+.slider input {
+  width: 100%;
+  accent-color: var(--pen);
+}
+.btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--pen);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pen);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--d-fast) var(--ease-out);
+}
+.btn:hover {
+  background: rgba(36, 69, 219, 0.08);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- canvas pieces (Bounce Back, Particle portfolio) ---------- */
+.game,
+.portrait {
+  display: block;
+}
+.game {
+  border: 1.5px dashed rgba(36, 69, 219, 0.35);
+  border-radius: 6px;
+  cursor: crosshair;
+  outline: none;
+}
+.game:focus-visible {
+  box-shadow: 0 0 0 2px var(--pen);
+}
+.portrait {
+  cursor: crosshair;
+}
+.portrait .gameNote {
+  top: auto;
+  bottom: -6px;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gameNote {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  margin: 0;
+  font-size: 17px;
+  color: var(--pen);
+  pointer-events: none;
+}

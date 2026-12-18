@@ -16,7 +16,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { projects } from "@/content/projects";
 import ProjectArt from "./ProjectArt";
-import ScreenReveal from "./ScreenReveal";
+import LiveSheet from "./live/LiveSheet";
 import { openSheet } from "./SheetCover";
 import s from "./WorkStack.module.css";
 
@@ -38,6 +38,8 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
       return;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
+      // hold the sheet flat while you're using the working piece on it
+      if ((e.target as Element).closest?.("[data-live]")) return leave();
       const b = el.getBoundingClientRect();
       const x = (e.clientX - b.left) / b.width - 0.5;
       const y = (e.clientY - b.top) / b.height - 0.5;
@@ -258,12 +260,14 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
             ))}
           </ol>
 
-          <div ref={tilt} className={s.stackWrap} aria-hidden="true">
+          {/* the stack: the names above are the way in for screen readers; the
+              working piece on the top sheet is usable by keyboard too */}
+          <div ref={tilt} className={s.stackWrap}>
             <div ref={stack} className={s.stack}>
-              <div className={s.deal} data-deal>
+              <div className={s.deal} data-deal aria-hidden="true">
                 <div className={`${s.sheet} ${s.under2}`} />
               </div>
-              <div className={s.deal} data-deal>
+              <div className={s.deal} data-deal aria-hidden="true">
                 <div className={`${s.sheet} ${s.under1}`} />
               </div>
               <div className={s.deal} data-deal>
@@ -274,21 +278,16 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
                   style={{ "--c": p.color } as React.CSSProperties}
                   onClick={(e) => open(p.slug, e)}
                 >
-                  <p className={s.sheetKind}>
+                  <p className={s.sheetKind} aria-hidden="true">
                     {p.kind}, {p.year}
                   </p>
-                  <ScreenReveal
-                    key={p.slug}
-                    slug={p.slug}
-                    title={p.title}
-                    className={s.art}
-                  />
-                  <p className={s.sheetTitle}>{p.title}</p>
-                  <p className={s.short}>{p.short}</p>
-                  <p className={`pen ${s.open}`}>click the sheet to open it</p>
+                  <LiveSheet key={p.slug} slug={p.slug} title={p.title} className={s.art} />
+                  <p className={s.sheetTitle} aria-hidden="true">{p.title}</p>
+                  <p className={s.short} aria-hidden="true">{p.short}</p>
+                  <p className={`pen ${s.open}`} aria-hidden="true">click the sheet to open it</p>
                 </div>
               </div>
-              <p className={`pen ${s.counter}`}>
+              <p className={`pen ${s.counter}`} aria-hidden="true">
                 sheet {active + 1} of {projects.length}
               </p>
             </div>

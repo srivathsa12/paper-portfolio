@@ -489,7 +489,7 @@ export default function TourPlane() {
     const push = { x: 0, y: 0, vx: 0, vy: 0 };
     let shownAt = { x: vw() + 100, y: -100 };
     const gust = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest("a, button, input, textarea, [data-tour-flight]")) return;
+      if ((e.target as HTMLElement).closest("a, button, input, textarea, [data-tour-flight], [data-live]")) return;
       const dx = shownAt.x - e.clientX;
       const dy = shownAt.y - e.clientY;
       const d = Math.hypot(dx, dy) || 1;
