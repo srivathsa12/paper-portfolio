@@ -80,26 +80,6 @@ export const projects: Project[] = [
     repo: "https://github.com/srivathsa12/bounce-back",
   },
   {
-    slug: "particle-portfolio",
-    color: "#ff9cc0",
-    title: "Particle portfolio",
-    year: "2026",
-    kind: "Web experiment",
-    fold: "fan",
-    short: "A portrait of 14,600 particles that move out of your cursor's way.",
-    summary:
-      "My first portfolio: a portrait made of about 14,600 WebGL particles that part around your cursor, with a learning section that works as a terminal.",
-    details: [
-      "The portrait is drawn from about 14,600 particles in Three.js.",
-      "The particles move out of the way of your cursor.",
-      "The Learning section is a working terminal.",
-      "One index.html, no build step, deployed on GitHub Pages.",
-    ],
-    tools: ["Three.js", "JavaScript", "CSS 3D", "GitHub Pages"],
-    live: "https://srivathsa12.github.io/my-portfolio/",
-    repo: "https://github.com/srivathsa12/my-portfolio",
-  },
-  {
     slug: "pocket",
     color: "#8fe3c1",
     title: "Pocket",

@@ -160,11 +160,9 @@ export default function TourPlane() {
     };
 
     // INTRO: it comes back in from the top right (where the 3D plane left) and
-    // takes the long way round the statement, like a gull circling: along the
-    // top, down round the left, under it, then out to the right through a small
-    // loop, one big turn by the edge of the screen, and down towards the work.
-    // It never crosses the words. Each highlight paints in while the plane is
-    // on its stretch of the flight, the last one during the little loop. Its trail is dots that fade, so no old path is left lying about.
+    // goes once round the statement: along the top, down the left side, under
+    // it and out to the right. It never crosses the words. Each highlight paints
+    // in while the plane is on its stretch of the flight. Its trail is dots that fade, so no old path is left lying about.
     const marks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-hl]"));
     // The intro's points are measured from the pinned hero stage (not the
     // window), so they stay attached to it after it lets go and scrolls away.
@@ -179,10 +177,6 @@ export default function TourPlane() {
       const Y = (f: number) => oy + H * f;
       const left = (d: number) => Math.max(r.left - d, ox + 34);
       const right = Math.max(r.right, X(0.45));
-      // a small loop to the right of the statement
-      const lx = Math.min(right + W * 0.12, X(0.66));
-      const ly = r.top + r.height * 0.62;
-      const rr = Math.min(W * 0.05, H * 0.08, 70);
       // on a phone the words fill the width: round the statement and away, no loop
       if (W < 700)
         return [
@@ -198,17 +192,8 @@ export default function TourPlane() {
           { x: X(0.8), y: Y(0.95), h: 0.85 },
           { x: X(0.6), y: Y(1.1), h: 0.85 },
         ];
-      // where the plane will sit on the work rail once that section pins, in this
-      // stage's coordinates: the intro ends just above and to the right of it,
-      // so the plane can wait there while the work page slides up beneath it
-      const railEl = q("[data-tour-marker]");
-      const workStop = stops.find((x) => x.name === "work");
-      let dock = { x: X(0.55), y: Y(0.3) };
-      if (railEl && workStop?.moved) {
-        const [ps] = workStop.window(railEl);
-        const p0 = workAt(railEl, 0);
-        dock = { x: ox + p0.x, y: oy + p0.y + workStop.moved(window.scrollY) - workStop.moved(ps) - (st ? st.top - oy : 0) };
-      }
+      // one round: in from the top right, along the top, down the left side,
+      // under the words, and out to the right, where it hands over to the work
       return [
         { x: X(1) + 50, y: Y(0.05), h: 1 },
         { x: X(0.84), y: Y(0.14), h: 1 },
@@ -218,30 +203,18 @@ export default function TourPlane() {
         { x: left(W * 0.1), y: r.top + r.height * 0.55, h: 0.8 },
         { x: left(W * 0.06), y: r.bottom + H * 0.02, h: 0.75 },
         { x: r.left + r.width * 0.3, y: r.bottom + H * 0.1, h: 0.7 },
-        { x: r.left + r.width * 0.75, y: r.bottom + H * 0.06, h: 0.75 },
-        { x: lx - rr * 1.6, y: ly + rr * 0.6, h: 0.8 },
-        // round the small loop, clockwise
-        { x: lx, y: ly - rr, h: 0.9 },
-        { x: lx + rr, y: ly, h: 0.95 },
-        { x: lx, y: ly + rr, h: 0.95 },
-        { x: lx - rr * 0.8, y: ly, h: 0.9 },
-        { x: lx + rr * 0.4, y: ly - rr * 1.9, h: 0.95 },
-        // the big turn by the right edge, then back round to wait above the rail
-        { x: X(0.8), y: r.top - H * 0.02, h: 1 },
-        { x: X(0.93), y: r.top + r.height * 0.35, h: 1 },
-        { x: X(0.86), y: r.bottom + H * 0.02, h: 0.95 },
-        { x: dock.x + W * 0.16, y: dock.y + H * 0.12, h: 0.7 },
-        { x: dock.x + 70, y: dock.y - 30, h: 0.5 },
+        { x: r.left + r.width * 0.75, y: r.bottom + H * 0.07, h: 0.75 },
+        { x: Math.min(right + W * 0.08, X(0.7)), y: r.top + r.height * 0.8, h: 0.8 },
       ];
     };
     const introAt = (el: Element, t: number): Pt => along(curve(introKeys(el)), ease(t) * 0.12 + t * 0.88);
-    // when each phrase paints: the first along the top and down the left, the
-    // second along the bottom, the third ("pages you can poke at") while the
-    // plane goes round its little loop. They're spread over the whole flight.
+    // when each phrase paints: the first along the top, the second down the
+    // left side, the third ("pages you can poke at") as it passes under the
+    // words. The last one finishes just as the plane heads off to the work.
     const PAINT_KEYS: [number, number][] = [
-      [2, 5],
-      [5, 9],
-      [9, 14],
+      [2, 4],
+      [4, 7],
+      [7, 9],
     ];
     let paintKey = "";
     const paint = (el: Element | null, t: number) => {
@@ -255,7 +228,7 @@ export default function TourPlane() {
           [4, 6],
           [6, 8],
         ];
-        const [a, b] = (f.length < 15 ? phoneKeys[i] : PAINT_KEYS[i]) ?? [2, 8];
+        const [a, b] = (vw() < 700 ? phoneKeys[i] : PAINT_KEYS[i]) ?? [2, 8];
         return clamp((d - f[a]) / (f[b] - f[a] || 1), 0, 1);
       });
       const key = vals.map((v) => v.toFixed(3)).join("|");
@@ -472,7 +445,22 @@ export default function TourPlane() {
             const P1 = at(st, el, 1, b);
             const P2 = at(next, nel, 0, na);
             const P3 = at(next, nel, 0.08, na + span * 0.08);
-            const p = cr(P0, P1, P2, P3, ease(t) * 0.3 + t * 0.7);
+            // from the intro into the work, it keeps flying the whole way (never
+            // parked): a wide arc up the right side that comes in to the rail
+            // from the right, already pointing at the first project's name
+            const p =
+              st.name === "intro" && next.name === "work"
+                ? along(
+                    curve([
+                      P1,
+                      { x: P1.x + vw() * 0.14, y: P1.y + vh() * 0.06, h: 0.8 },
+                      { x: Math.max(P2.x + vw() * 0.24, P1.x + vw() * 0.2), y: (P1.y + P2.y) / 2, h: 0.7 },
+                      { x: P2.x + vw() * 0.12, y: P2.y - 6, h: 0.5 },
+                      P2,
+                    ]),
+                    t,
+                  )
+                : cr(P0, P1, P2, P3, ease(t) * 0.3 + t * 0.7);
             return {
               want: { ...p, h: P1.h + (P2.h - P1.h) * t + Math.sin(t * Math.PI) * 0.35 },
               visible: 1,

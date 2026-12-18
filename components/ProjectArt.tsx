@@ -91,38 +91,6 @@ function Bounce() {
   );
 }
 
-function Particles() {
-  // dots inside an oval, pushed away from the cursor
-  const dots: [number, number][] = [];
-  const cursor = [246, 162];
-  for (let y = 40; y <= 262; y += 12) {
-    for (let x = 100; x <= 300; x += 12) {
-      const ox = (x - 200) / 92;
-      const oy = (y - 152) / 112;
-      if (ox * ox + oy * oy > 1) continue;
-      const dx = x - cursor[0];
-      const dy = y - cursor[1];
-      const d = Math.hypot(dx, dy);
-      if (d < 34) continue;
-      const push = d < 62 ? (62 - d) * 0.45 : 0;
-      dots.push([x + (dx / d) * push, y + (dy / d) * push]);
-    }
-  }
-  return (
-    <>
-      {dots.map(([x, y], i) => (
-        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r="2.4" fill={PEN} />
-      ))}
-      <path
-        d="M246 162 L246 194 L254 186 L260 200 L266 197 L260 184 L271 184 Z"
-        {...line}
-        fill={PAPER}
-        strokeWidth={2.5}
-      />
-    </>
-  );
-}
-
 function Pocket() {
   // the torn, zig-zag bottom edge of the receipt
   const teeth = Array.from({ length: 13 }, (_, i) => `L${270 - i * 12} 252 L${264 - i * 12} 244`).join(" ");
@@ -191,7 +159,6 @@ export default function ProjectArt({ slug, className }: { slug: string; classNam
   if (slug === "llm-playground") art = <Playground />;
   else if (slug === "llm-pipeline-explorer") art = <Pipeline />;
   else if (slug === "bounce-back") art = <Bounce />;
-  else if (slug === "particle-portfolio") art = <Particles />;
   else if (slug === "pocket") art = <Pocket />;
   else if (slug === "digital-detective") art = <Detective clip={`lens-${id}`} />;
 

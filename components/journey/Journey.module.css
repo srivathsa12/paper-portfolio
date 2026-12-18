@@ -1,7 +1,7 @@
 /* ---------- The hero: a tall scroll track with a sticky stage ---------- */
 .track {
   position: relative;
-  height: 900svh; /* HERO_TRACK_SVH in lib/heroTime.ts */
+  height: 740svh; /* HERO_TRACK_SVH in lib/heroTime.ts */
   background: var(--night);
 }
 .stage {

@@ -7,6 +7,7 @@
 // Point at one and it lifts off the desk with a handwritten label; click it
 // to go there. The header has the same links for keyboards and screen readers.
 
+import { projects } from "@/content/projects";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
@@ -130,7 +131,7 @@ function makeStackTexture() {
     g.fillText("Work", 56, 170);
     g.fillStyle = "#45474f";
     g.font = `450 34px ${sans}`;
-    g.fillText("Six things I made", 58, 228);
+    g.fillText(`${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][projects.length] ?? projects.length} things I made`, 58, 228);
     g.fillStyle = PEN_BLUE;
     g.font = `400 54px ${pen}`;
     g.fillText("have a look", 60, 640);

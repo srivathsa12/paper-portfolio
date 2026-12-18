@@ -164,9 +164,8 @@
   transform: scale(0.97);
 }
 
-/* ---------- canvas pieces (Bounce Back, Particle portfolio) ---------- */
-.game,
-.portrait {
+/* ---------- the canvas game (Bounce Back) ---------- */
+.game {
   display: block;
 }
 .game {
@@ -177,13 +176,6 @@
 }
 .game:focus-visible {
   box-shadow: 0 0 0 2px var(--pen);
-}
-.portrait {
-  cursor: crosshair;
-}
-.portrait .gameNote {
-  top: auto;
-  bottom: -6px;
 }
 .canvas {
   position: absolute;

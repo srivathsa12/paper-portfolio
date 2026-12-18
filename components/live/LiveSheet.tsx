@@ -9,7 +9,6 @@ import ScreenReveal from "../ScreenReveal";
 import TokenChips from "./TokenChips";
 import TemperatureBars from "./TemperatureBars";
 import BounceMini from "./BounceMini";
-import DotPortrait from "./DotPortrait";
 
 export default function LiveSheet({ slug, title, className }: { slug: string; title: string; className?: string }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation(); // using it doesn't open the project
@@ -20,8 +19,6 @@ export default function LiveSheet({ slug, title, className }: { slug: string; ti
       <TemperatureBars />
     ) : slug === "bounce-back" ? (
       <BounceMini />
-    ) : slug === "particle-portfolio" ? (
-      <DotPortrait />
     ) : null;
   if (!live) return <ScreenReveal slug={slug} title={title} className={className} />;
   return (
