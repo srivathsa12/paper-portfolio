@@ -101,16 +101,35 @@ export default function TourPlane() {
     };
 
     // ----- keyframed routes: a smooth curve through key points -----
-    const curve = (keys: Pt[], per = 24): Pt[] => {
+    // a smooth curve through key points: centripetal Catmull-Rom, which never
+    // kinks or overshoots into hooks however unevenly the points are spaced,
+    // sampled every ~10px so it stays smooth on long stretches
+    const curve = (keys: Pt[]): Pt[] => {
       const out: Pt[] = [];
+      const knot = (p: Pt, q: Pt) => Math.sqrt(Math.hypot(q.x - p.x, q.y - p.y)) || 1e-4;
+      const lerp = (A: { x: number; y: number }, B: { x: number; y: number }, ta: number, tb: number, t: number) => {
+        const u = (t - ta) / (tb - ta);
+        return { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u };
+      };
       for (let i = 0; i < keys.length - 1; i++) {
-        const p0 = keys[i - 1] ?? keys[i];
         const p1 = keys[i];
         const p2 = keys[i + 1];
-        const p3 = keys[i + 2] ?? p2;
+        const p0 = keys[i - 1] ?? { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y, h: p1.h };
+        const p3 = keys[i + 2] ?? { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y, h: p2.h };
+        const t1 = knot(p0, p1);
+        const t2 = t1 + knot(p1, p2);
+        const t3 = t2 + knot(p2, p3);
+        const per = Math.max(6, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 10));
         for (let k = 0; k < per; k++) {
-          const t = k / per;
-          out.push({ ...cr(p0, p1, p2, p3, t), h: p1.h + (p2.h - p1.h) * t });
+          const t = t1 + ((t2 - t1) * k) / per;
+          const A1 = lerp(p0, p1, 0, t1, t);
+          const A2 = lerp(p1, p2, t1, t2, t);
+          const A3 = lerp(p2, p3, t2, t3, t);
+          const B1 = lerp(A1, A2, 0, t2, t);
+          const B2 = lerp(A2, A3, t1, t3, t);
+          const C = lerp(B1, B2, t1, t2, t);
+          const u = k / per;
+          out.push({ x: C.x, y: C.y, h: p1.h + (p2.h - p1.h) * ease(u) });
         }
       }
       out.push(keys[keys.length - 1]);
@@ -129,46 +148,95 @@ export default function TourPlane() {
       return { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, h: A.h + (B.h - A.h) * u };
     };
 
-    // A route through key points, each pinned to a moment (anchor, 0-1): the
-    // plane is at key k exactly at moment anchor[k], and in between it moves
-    // along the curve at the pace that takes.
-    type Key = Pt & { a: number };
-    const keyed = (keys: Key[], t: number): Pt => {
-      const line = curve(keys);
-      const per = 24;
-      const k = Math.max(0, keys.findIndex((key, i) => i > 0 && t <= key.a) - 1);
-      if (t <= keys[0].a) return keys[0];
-      if (t >= keys[keys.length - 1].a) return keys[keys.length - 1];
-      const u = (t - keys[k].a) / (keys[k + 1].a - keys[k].a || 1);
-      const seg = line.slice(k * per, (k + 1) * per + 1);
-      return along(seg, u);
+    // where along a route (0-1, by distance) each key point falls
+    const keyFractions = (keys: Pt[]): number[] => {
+      const d = [0];
+      for (let i = 1; i < keys.length; i++) d.push(d[i - 1] + Math.hypot(keys[i].x - keys[i - 1].x, keys[i].y - keys[i - 1].y));
+      const total = d[d.length - 1] || 1;
+      return d.map((v) => v / total);
     };
 
     // INTRO: it comes back in from the top right (where the 3D plane left) and
-    // flies down through the statement, passing over each highlighted phrase in
-    // reading order. Each phrase is painted as the plane crosses it, so the
-    // last one is finished just as the plane leaves, heading down to the work.
-    // (Nothing is left drawn behind it: its dots fade.)
+    // takes the long way round the statement, like a gull circling: along the
+    // top, down round the left, under it, then out to the right through a small
+    // loop, one big turn by the edge of the screen, and down towards the work.
+    // It never crosses the words. Each highlight paints in while the plane is
+    // on its stretch of the flight, the last one during the little loop. Its trail is dots that fade, so no old path is left lying about.
     const marks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-hl]"));
-    const MARK_AT = [0.38, 0.58, 0.78];
-    const introAt = (el: Element, t: number): Pt => {
+    const introKeys = (el: Element): Pt[] => {
       const r = el.getBoundingClientRect();
-      const keys: Key[] = [
-        { x: vw() + 60, y: vh() * 0.1, h: 1, a: 0 },
-        { x: Math.min(r.right + 80, vw() - 60), y: Math.max(r.top - 50, 100), h: 0.9, a: 0.2 },
+      const W = vw();
+      const H = vh();
+      const left = (d: number) => Math.max(r.left - d, 34);
+      const right = Math.max(r.right, W * 0.45);
+      // a small loop to the right of the statement
+      const lx = Math.min(right + W * 0.12, W * 0.66);
+      const ly = r.top + r.height * 0.62;
+      const rr = Math.min(W * 0.05, H * 0.08, 70);
+      // on a phone the words fill the width: round the statement and away, no loop
+      if (W < 700)
+        return [
+          { x: W + 50, y: H * 0.05, h: 1 },
+          { x: W * 0.7, y: Math.max(r.top - H * 0.1, 90), h: 0.95 },
+          { x: W * 0.3, y: Math.max(r.top - H * 0.07, 96), h: 0.9 },
+          { x: 24, y: r.top + r.height * 0.2, h: 0.85 },
+          { x: 22, y: r.top + r.height * 0.6, h: 0.8 },
+          { x: W * 0.2, y: r.bottom + H * 0.05, h: 0.75 },
+          { x: W * 0.5, y: r.bottom + H * 0.09, h: 0.75 },
+          { x: W * 0.8, y: r.bottom + H * 0.08, h: 0.8 },
+          { x: W - 26, y: r.bottom + H * 0.16, h: 0.85 },
+          { x: W * 0.8, y: H * 0.95, h: 0.85 },
+          { x: W * 0.6, y: H * 1.1, h: 0.85 },
+        ];
+      return [
+        { x: W + 50, y: H * 0.05, h: 1 },
+        { x: W * 0.84, y: H * 0.14, h: 1 },
+        { x: W * 0.62, y: Math.max(r.top - H * 0.14, 96), h: 0.95 },
+        { x: r.left + r.width * 0.25, y: Math.max(r.top - H * 0.09, 100), h: 0.9 },
+        { x: left(W * 0.07), y: r.top + r.height * 0.12, h: 0.85 },
+        { x: left(W * 0.1), y: r.top + r.height * 0.55, h: 0.8 },
+        { x: left(W * 0.06), y: r.bottom + H * 0.02, h: 0.75 },
+        { x: r.left + r.width * 0.3, y: r.bottom + H * 0.1, h: 0.7 },
+        { x: r.left + r.width * 0.75, y: r.bottom + H * 0.06, h: 0.75 },
+        { x: lx - rr * 1.6, y: ly + rr * 0.6, h: 0.8 },
+        // round the small loop, clockwise
+        { x: lx, y: ly - rr, h: 0.9 },
+        { x: lx + rr, y: ly, h: 0.95 },
+        { x: lx, y: ly + rr, h: 0.95 },
+        { x: lx - rr * 0.8, y: ly, h: 0.9 },
+        { x: lx + rr * 0.4, y: ly - rr * 1.9, h: 0.95 },
+        // the big turn by the right edge
+        { x: W * 0.8, y: r.top - H * 0.02, h: 1 },
+        { x: W * 0.93, y: r.top + r.height * 0.35, h: 1 },
+        { x: W * 0.87, y: r.bottom + H * 0.04, h: 0.95 },
+        { x: W * 0.72, y: H * 0.92, h: 0.9 },
+        { x: W * 0.58, y: H * 1.1, h: 0.85 },
       ];
-      marks().forEach((m, i) => {
-        const b = m.getBoundingClientRect();
-        keys.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, h: 0.55, a: MARK_AT[i] ?? 0.3 + i * 0.22 });
-      });
-      keys.push({ x: r.left + r.width * 0.78, y: r.bottom + 70, h: 0.7, a: 1 });
-      return keyed(keys, t);
     };
-    // how much of each phrase is painted, for intro progress t
+    const introAt = (el: Element, t: number): Pt => along(curve(introKeys(el)), ease(t) * 0.12 + t * 0.88);
+    // when each phrase paints: the first along the top and down the left, the
+    // second along the bottom, the third ("pages you can poke at") while the
+    // plane goes round its little loop. They're spread over the whole flight.
+    const PAINT_KEYS: [number, number][] = [
+      [2, 5],
+      [5, 9],
+      [9, 14],
+    ];
     let paintKey = "";
-    const paint = (t: number) => {
+    const paint = (el: Element | null, t: number) => {
       const ms = marks();
-      const vals = ms.map((_, i) => clamp((t - ((MARK_AT[i] ?? 0.3 + i * 0.22) - 0.09)) / 0.17, 0, 1));
+      if (!el || !ms.length) return;
+      const f = keyFractions(introKeys(el));
+      const d = ease(clamp(t, 0, 1)) * 0.12 + clamp(t, 0, 1) * 0.88;
+      const vals = ms.map((_, i) => {
+        const phoneKeys: [number, number][] = [
+          [1, 4],
+          [4, 6],
+          [6, 8],
+        ];
+        const [a, b] = (f.length < 15 ? phoneKeys[i] : PAINT_KEYS[i]) ?? [2, 8];
+        return clamp((d - f[a]) / (f[b] - f[a] || 1), 0, 1);
+      });
       const key = vals.map((v) => v.toFixed(3)).join("|");
       if (key === paintKey) return;
       paintKey = key;
@@ -197,25 +265,47 @@ export default function TourPlane() {
       return { x: rail.left + rail.width / 2 + 2, y, h: 0.25 + Math.sin(g * Math.PI) * 0.2 };
     };
 
-    // DESK: down the left side of the desk in a gentle wave, high, its shadow
-    // on the things below, to exactly where the flight section's plane starts.
-    // About as far as the page scrolls, so it moves at the page's own pace.
+    // DESK: it comes down past the "About me" heading on the left, swings in
+    // and flies right across the top of the desk, makes one wide turn down by
+    // the right edge, flies back left lower down, and slips down the left side to
+    // exactly where the flight section's plane takes off. High over the desk,
+    // its shadow passing over the things on it.
     const deskAt = (el: Element, t: number): Pt => {
       const b = el.getBoundingClientRect();
+      const L = b.left;
+      const W = b.width;
+      const T = b.top;
+      const edge = (x: number) => clamp(x, 34, vw() - 34);
+      const rail = q("[data-tour-marker]");
+      const fromWork = rail ? workAt(rail, 1) : null;
       const keys: Pt[] = [
-        { x: b.left + b.width * 0.1, y: b.top + 30, h: 0.9 },
-        { x: b.left + b.width * 0.24, y: b.top + b.height * 0.28, h: 1 },
-        { x: b.left + b.width * 0.06, y: b.top + b.height * 0.55, h: 0.95 },
-        { x: b.left + b.width * 0.16, y: b.top + b.height * 0.8, h: 0.9 },
+        ...(fromWork ? [fromWork] : []),
+        { x: edge(L - W * 0.03), y: T - 60, h: 1 },
+        { x: edge(L + W * 0.04), y: T + 70, h: 0.9 },
+        { x: L + W * 0.4, y: T + 120, h: 0.95 },
+        { x: L + W * 0.78, y: T + 190, h: 1 },
+        { x: edge(L + W * 0.93), y: T + 300, h: 1 },
+        { x: L + W * 0.78, y: T + 395, h: 0.95 },
+        { x: L + W * 0.45, y: T + 400, h: 0.9 },
+        { x: edge(L + W * 0.12), y: T + 530, h: 0.95 },
       ];
       const flight = q("[data-tour-flight]")?.getBoundingClientRect();
       if (flight) {
         // the last stretch already points the way the flight plane sets off (down
         // and to the right), so the handover has no turn in it
-        keys.push({ x: flight.left - 175, y: flight.top - 170, h: 0.95 });
+        keys.push({ x: edge(flight.left - 160), y: flight.top - 190, h: 0.95 });
         keys.push({ x: flight.left - 90, y: flight.top - 70, h: 1 });
-      } else keys.push({ x: b.left - 60, y: b.bottom + 20, h: 0.9 });
+      } else keys.push({ x: L - 60, y: b.bottom + 20, h: 0.9 });
       return along(curve(keys), t);
+    };
+
+    // the letter's approach: from the end of the flight section (or, on phones,
+    // a screen above the stamp) to the moment the stamp is 62% down the screen
+    const approachFrom = (stampEl: Element) => {
+      const land = pageTop(stampEl) - vh() * 0.62;
+      const fl = q("[data-tour-flight]") as HTMLElement | null;
+      if (fl && !phone()) return { start: pageTop(fl) - vh() * 0.95 + fl.offsetHeight + vh() * 0.8, land };
+      return { start: land - vh() * 1.2, land };
     };
 
     const flightReport = (): FlightReport => window.__flight ?? { flying: false, x: 0, y: 0 };
@@ -224,8 +314,8 @@ export default function TourPlane() {
       {
         name: "intro",
         phone: true,
-        el: () => q("[data-hl]")?.closest("p") ?? null,
-        window: () => [heroAt(0.835), heroAt(0.97)],
+        el: () => q("[data-hl]")?.closest("p")?.parentElement ?? null,
+        window: () => [heroAt(0.835), heroAt(0.99)],
         at: (el, t) => introAt(el, t),
       },
       {
@@ -246,7 +336,10 @@ export default function TourPlane() {
         // runs right up to the moment the flight section's plane takes off
         window: (el) => {
           const f = q("[data-tour-flight]");
-          return [pageTop(el) - vh() * 0.55, f ? pageTop(f) - vh() * 0.8 : pageTop(el) + (el as HTMLElement).offsetHeight];
+          // from the moment the work section lets go, so there's no gap to jump
+          const tr = q("[data-work-track]") as HTMLElement | null;
+          const start = tr ? pageTop(tr) + tr.offsetHeight - vh() : pageTop(el) - vh() * 0.55;
+          return [start, f ? pageTop(f) - vh() * 0.95 : pageTop(el) + (el as HTMLElement).offsetHeight];
         },
         at: deskAt,
       },
@@ -257,7 +350,7 @@ export default function TourPlane() {
         // the same range the flight section's own plane uses, so they hand over cleanly
         window: (el) => {
           const h = (el as HTMLElement).offsetHeight;
-          return [pageTop(el) - vh() * 0.8, pageTop(el) - vh() * 0.8 + h + vh() * 0.35];
+          return [pageTop(el) - vh() * 0.95, pageTop(el) - vh() * 0.95 + h + vh() * 0.8];
         },
         at: (el, t) => {
           const b = el.getBoundingClientRect();
@@ -271,10 +364,29 @@ export default function TourPlane() {
         name: "letter",
         phone: true,
         el: () => q("[data-tour-stamp]"),
-        window: (el) => [pageTop(el) - vh() * 0.62, Number.POSITIVE_INFINITY],
-        at: (el) => {
+        // it picks up straight from the flight section (no gap between them), flies
+        // down the right-hand side of the page in an easy S, and lands on the stamp
+        window: (el) => [approachFrom(el).start, Number.POSITIVE_INFINITY],
+        at: (el, _t, S) => {
           const c = centre(el);
-          return { x: c.x - 6, y: c.y - 4, h: 0 };
+          const stamp = { x: c.x - 6, y: c.y - 4, h: 0 };
+          const { start, land } = approachFrom(el);
+          const u = clamp((S - start) / (land - start || 1), 0, 1);
+          if (u >= 1) return stamp;
+          const fl = q("[data-tour-flight]");
+          const from = fl && !phone() ? fl.getBoundingClientRect() : null;
+          const a = from ? { x: from.right + 60, y: from.bottom + 60, h: 1 } : { x: vw() + 50, y: c.y - vh() * 0.9, h: 1 };
+          const W = vw();
+          const dy = stamp.y - a.y;
+          const keys: Pt[] = [
+            a,
+            { x: Math.min(W - 36, Math.max(a.x, W * 0.88) + W * 0.04), y: a.y + dy * 0.35, h: 0.9 },
+            { x: W * 0.89, y: a.y + dy * 0.6, h: 0.75 },
+            { x: Math.min(W * 0.92, W - 40), y: a.y + dy * 0.78, h: 0.55 },
+            { x: stamp.x + (W * 0.9 - stamp.x) * 0.45, y: a.y + dy * 0.9, h: 0.3 },
+            stamp,
+          ];
+          return along(curve(keys), ease(u) * 0.35 + u * 0.65);
         },
       },
     ];
@@ -399,8 +511,8 @@ export default function TourPlane() {
       const S = window.scrollY;
       // the intro's highlights are painted by the plane as it crosses them
       const ia = heroAt(0.835);
-      const ib = heroAt(0.97);
-      paint(ib > ia ? (S - ia) / (ib - ia) : 1);
+      const ib = heroAt(0.99);
+      paint(q("[data-hl]")?.closest("p")?.parentElement ?? null, ib > ia ? (S - ia) / (ib - ia) : 1);
       const here = where(S);
       let want = here.want ?? (lastWant ? { ...lastWant } : { x: vw() + 100, y: -100, h: 1 });
       const resting = here.stop === "letter";
@@ -426,8 +538,7 @@ export default function TourPlane() {
 
       // which way it faces: along the route a little ahead, not the way the screen moved
       let heading = angle;
-      if (here.stop === "letter") heading = -0.5;
-      else if (here.stop === "work") {
+      if (here.stop === "work") {
         // nose pointing left at the name; dipping as it glides down to the next
         const a2 = where(S + 10).want;
         const b2 = where(S - 10).want;
@@ -440,6 +551,8 @@ export default function TourPlane() {
           const dx = ahead.x - behind.x;
           const dy = ahead.y - behind.y;
           if (Math.hypot(dx, dy) > 0.8) heading = Math.atan2(dy, dx);
+          // settled on the stamp: it rests at a jaunty angle
+          else if (here.stop === "letter") heading = -0.5;
         }
       }
       const turn = wrap(heading - angle);

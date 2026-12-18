@@ -140,7 +140,9 @@ export default function FlightCards() {
       const b = el.getBoundingClientRect();
       const vh = window.innerHeight;
       // start when the mat's top is 80% down the screen, finish when its bottom is 45% down
-      target.p = clamp((vh * 0.8 - b.top) / (b.height + vh * 0.35), 0, 1);
+      // from the cards' top entering the screen to their bottom near the top of it:
+      // a long stretch of scroll, so the plane takes its time
+      target.p = clamp((vh * 0.95 - b.top) / (b.height + vh * 0.8), 0, 1);
     };
 
     // a point on the route at distance d
