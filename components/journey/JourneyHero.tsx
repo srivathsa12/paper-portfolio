@@ -49,7 +49,7 @@ const TRAIL =
   "M20 380 C 110 392, 205 372, 250 318 C 292 268, 282 196, 226 186 C 170 176, 138 232, 162 276 C 194 330, 300 334, 360 290 C 398 262, 404 214, 430 182 C 448 160, 470 150, 492 146";
 function Trail() {
   return (
-    <svg className={s.trail} viewBox="0 0 520 420" aria-hidden="true">
+    <svg className={s.trail} viewBox="0 0 520 420" aria-hidden="true" data-trail-svg>
       <defs>
         <mask
           id="trail-drawn"

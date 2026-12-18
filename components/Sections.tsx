@@ -3,7 +3,6 @@
 // these sections still show everything.
 
 import { site } from "@/content/site";
-import { projects } from "@/content/projects";
 import WorkStack from "./WorkStack";
 import ContactLetter from "./ContactLetter";
 import s from "./Sections.module.css";
@@ -43,15 +42,15 @@ export function Work() {
   return (
     <section id="work" className={s.work} data-layer aria-labelledby="work-title" data-scene="stack">
       <div className="wrap">
-        <div className={s.head}>
-          <h2 id="work-title" data-reveal>
-            Work
-          </h2>
-          <p className={s.note}>
-            <span className="pen">{projects.length} sheets, newest on top</span>
-          </p>
-        </div>
-        <WorkStack />
+        <WorkStack
+          head={
+            <div className={s.head}>
+              <h2 id="work-title" data-reveal>
+                Work
+              </h2>
+            </div>
+          }
+        />
       </div>
     </section>
   );

@@ -64,7 +64,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px 24px;
-  margin-bottom: clamp(40px, 5vw, 72px);
+  margin-bottom: clamp(24px, min(5vw, 5svh), 72px);
 }
 .note {
   font-size: 18px;

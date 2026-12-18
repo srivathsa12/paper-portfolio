@@ -426,6 +426,15 @@ html[data-tour] [data-tour-marker] svg {
   will-change: transform;
 }
 
+/* on the tour, the intro's highlights are painted by the plane as it crosses
+   them (it sets --paint), and its own flight replaces the drawn pen trail */
+html[data-tour] [data-hl] {
+  background-size: calc(var(--paint, 0) * 100%) 70% !important;
+}
+html[data-tour] [data-trail-svg] {
+  visibility: hidden;
+}
+
 /* the postmark thumps on once the tour plane has landed on the stamp (or the
    letter is posted). Without the tour, it's simply there. */
 html[data-tour] [data-postmark] {

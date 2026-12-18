@@ -4,10 +4,11 @@
 // guides the visitor through the whole page, then lands on the letter.
 //
 // Stops, in order:
-//   intro   sweeps round the intro statement, then flies the pen-drawn loop
-//   work    draws a snake down the project list: across a row, a U-turn past
-//           its end, back across the next
-//   desk    one lazy S over the About desk, then down the mat's left margin
+//   intro   flies down through the statement, painting each highlight as it
+//           crosses it
+//   work    rides the rail beside the pinned project list, pointing at the
+//           project you're on, gliding to the next one
+//   desk    a gentle wave down the left of the About desk
 //   flight  hands over to the plane inside "The flight so far" (it weaves
 //           over and under those cards), then takes the controls back
 //   letter  lands into the stamp and becomes its picture; flies off when sent
@@ -128,150 +129,89 @@ export default function TourPlane() {
       return { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u, h: A.h + (B.h - A.h) * u };
     };
 
-    // INTRO: it comes back in from the top right (where the 3D plane left), sweeps
-    // across the top of the statement, loops round its left side and under it
-    // while the highlighter swipes in, then flies the dotted pen trail, drawing it.
-    const SCENIC = 0.565; // share of the intro spent on the sweep; the rest is the trail
-    const introAt = (trail: SVGPathElement, t: number): Pt => {
-      // the statement and the line under it: the sweep goes round both, never across text
-      const statement = q("[data-hl]")?.closest("p")?.parentElement;
-      const r = statement?.getBoundingClientRect();
-      const ctm = trail.getScreenCTM();
-      const L = trail.getTotalLength();
-      const onTrail = (l: number): Pt => {
-        const p = trail.getPointAtLength(l);
-        if (!ctm) return { x: p.x, y: p.y, h: 0.5 };
-        return { x: ctm.a * p.x + ctm.c * p.y + ctm.e, y: ctm.b * p.x + ctm.d * p.y + ctm.f, h: 0.5 };
-      };
-      if (t >= SCENIC || !r) {
-        const u = r ? (t - SCENIC) / (1 - SCENIC) : t;
-        return onTrail(clamp(u, 0, 1) * L);
-      }
-      // the sweep ends heading the same way the trail begins, so it joins without a kink
-      const start = onTrail(0);
-      const next = onTrail(Math.min(24, L));
-      const dx = next.x - start.x;
-      const dy = next.y - start.y;
-      const dl = Math.hypot(dx, dy) || 1;
-      // never closer than 40px to the edge of the screen
-      const left = Math.max(r.left - 70, 40);
-      const keys: Pt[] = [
-        { x: vw() * 1.06, y: vh() * 0.08, h: 1 },
-        { x: r.right + 40, y: Math.max(r.top - 70, 90), h: 0.95 },
-        { x: r.left + r.width * 0.4, y: Math.max(r.top - 90, 80), h: 0.9 },
-        { x: left, y: r.top + r.height * 0.32, h: 0.8 },
-        { x: Math.max(r.left - 30, 50), y: r.bottom + 30, h: 0.7 },
-        { x: start.x - (dx / dl) * 90, y: start.y - (dy / dl) * 90, h: 0.6 },
-        start,
+    // A route through key points, each pinned to a moment (anchor, 0-1): the
+    // plane is at key k exactly at moment anchor[k], and in between it moves
+    // along the curve at the pace that takes.
+    type Key = Pt & { a: number };
+    const keyed = (keys: Key[], t: number): Pt => {
+      const line = curve(keys);
+      const per = 24;
+      const k = Math.max(0, keys.findIndex((key, i) => i > 0 && t <= key.a) - 1);
+      if (t <= keys[0].a) return keys[0];
+      if (t >= keys[keys.length - 1].a) return keys[keys.length - 1];
+      const u = (t - keys[k].a) / (keys[k + 1].a - keys[k].a || 1);
+      const seg = line.slice(k * per, (k + 1) * per + 1);
+      return along(seg, u);
+    };
+
+    // INTRO: it comes back in from the top right (where the 3D plane left) and
+    // flies down through the statement, passing over each highlighted phrase in
+    // reading order. Each phrase is painted as the plane crosses it, so the
+    // last one is finished just as the plane leaves, heading down to the work.
+    // (Nothing is left drawn behind it: its dots fade.)
+    const marks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-hl]"));
+    const MARK_AT = [0.38, 0.58, 0.78];
+    const introAt = (el: Element, t: number): Pt => {
+      const r = el.getBoundingClientRect();
+      const keys: Key[] = [
+        { x: vw() + 60, y: vh() * 0.1, h: 1, a: 0 },
+        { x: Math.min(r.right + 80, vw() - 60), y: Math.max(r.top - 50, 100), h: 0.9, a: 0.2 },
       ];
-      return along(curve(keys), ease(t / SCENIC) * 0.15 + (t / SCENIC) * 0.85);
+      marks().forEach((m, i) => {
+        const b = m.getBoundingClientRect();
+        keys.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, h: 0.55, a: MARK_AT[i] ?? 0.3 + i * 0.22 });
+      });
+      keys.push({ x: r.left + r.width * 0.78, y: r.bottom + 70, h: 0.7, a: 1 });
+      return keyed(keys, t);
+    };
+    // how much of each phrase is painted, for intro progress t
+    let paintKey = "";
+    const paint = (t: number) => {
+      const ms = marks();
+      const vals = ms.map((_, i) => clamp((t - ((MARK_AT[i] ?? 0.3 + i * 0.22) - 0.09)) / 0.17, 0, 1));
+      const key = vals.map((v) => v.toFixed(3)).join("|");
+      if (key === paintKey) return;
+      paintKey = key;
+      ms.forEach((m, i) => m.style.setProperty("--paint", vals[i].toFixed(3)));
     };
 
-    // WORK: a snake through the project list, like a pen drawing it. It flies
-    // across one row, swings out past the end in a wide U-turn, flies back across
-    // the next row, and so on down the list. It's on a row while that row is at
-    // the middle of the screen (the highlighted one), and turns between rows as
-    // the gap between them crosses the middle. All from the scroll: scroll back
-    // and it flies the snake backwards.
-    // Row positions are measured in page coordinates and only re-measured when
-    // the page changes size, never every frame.
-    type Key = Pt & { anchor: number };
-    let snake: { pts: Pt[]; lens: number[]; keyAt: number[]; anchors: number[] } | null = null;
-    let snakeFor = "";
-    const buildSnake = () => {
+    // WORK: the section is pinned and each project gets the same stretch of
+    // scroll. The plane rides the dotted rail between the names and the stack,
+    // nose pointing at the project you're on. Near the end of each stretch it
+    // glides down the rail to the next name, arriving just as that project's
+    // sheet is laid on top. Calm: one name per 60% of a screen.
+    const workAt = (el: Element, t: number): Pt => {
+      const rail = el.getBoundingClientRect();
       const rows = Array.from(document.querySelectorAll("li[data-row]"));
-      if (!rows.length) return null;
-      const sx = window.scrollX;
-      const sy = window.scrollY;
-      const g = rows.map((row) => {
-        const r = row.getBoundingClientRect();
-        const t = row.querySelector("a > span")?.getBoundingClientRect() ?? r;
-        return { L: r.left + sx, R: r.right + sx, T: r.top + sy, B: r.bottom + sy, M: t.top + t.height / 2 + sy };
+      if (!rows.length) return { x: rail.left, y: rail.top, h: 0.25 };
+      const ys = rows.map((row) => {
+        const b = (row.querySelector("a > span") ?? row).getBoundingClientRect();
+        return b.top + b.height / 2;
       });
-      const sig = g.map((r) => `${Math.round(r.L)},${Math.round(r.R)},${Math.round(r.T)},${Math.round(r.B)}`).join("|");
-      if (snake && sig === snakeFor) return snake;
-      snakeFor = sig;
-      const keys: Key[] = [];
-      g.forEach((r, i) => {
-        const right = i % 2 === 0; // which way it crosses this row
-        const H = r.B - r.T;
-        const wave = (i % 2 ? -1 : 1) * Math.min(18, H * 0.09);
-        keys.push({ x: right ? r.L - 20 : r.R + 20, y: r.M, h: 0.35, anchor: r.M - H * 0.36 });
-        keys.push({ x: (r.L + r.R) / 2, y: r.M + wave, h: 0.3, anchor: r.M });
-        keys.push({ x: right ? r.R + 20 : r.L - 20, y: r.M, h: 0.35, anchor: r.M + H * 0.36 });
-        // the U-turn out past the end of the row, round to the next one (it gets
-        // about a quarter of each row's scroll, so the plane keeps an even speed)
-        if (i < g.length - 1) keys.push({ x: right ? r.R + 60 : r.L - 70, y: r.B, h: 0.6, anchor: r.B });
-      });
-      const pts: Pt[] = [];
-      const keyAt: number[] = [];
-      for (let i = 0; i < keys.length - 1; i++) {
-        keyAt.push(pts.length);
-        const p0 = keys[i - 1] ?? keys[i];
-        const p3 = keys[i + 2] ?? keys[i + 1];
-        for (let k = 0; k < 24; k++) {
-          const t = k / 24;
-          pts.push({ ...cr(p0, keys[i], keys[i + 1], p3, t), h: keys[i].h + (keys[i + 1].h - keys[i].h) * t });
-        }
-      }
-      keyAt.push(pts.length);
-      pts.push(keys[keys.length - 1]);
-      const lens = [0];
-      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-      snake = { pts, lens, keyAt, anchors: keys.map((k) => k.anchor) };
-      return snake;
+      const n = ys.length;
+      const seg = clamp(t, 0, 1) * n;
+      const k = Math.min(n - 1, Math.floor(seg));
+      const u = seg - k;
+      const g = k < n - 1 ? ease(clamp((u - 0.62) / 0.38, 0, 1)) : 0;
+      const y = ys[k] + (ys[Math.min(k + 1, n - 1)] - ys[k]) * g;
+      return { x: rail.left + rail.width / 2 + 2, y, h: 0.25 + Math.sin(g * Math.PI) * 0.2 };
     };
-    let snakeChecked = 0;
-    const workAt = (S: number): Pt => {
-      const now = performance.now();
-      if (!snake || now - snakeChecked > 1000) {
-        snakeChecked = now;
-        buildSnake();
-      }
-      if (!snake) return { x: 0, y: 0, h: 0.3 };
-      const { pts, lens, keyAt, anchors } = snake;
-      // the line at the middle of the screen, in page coordinates, for scroll S
-      const line = S + vh() * 0.5;
-      let d: number;
-      if (line <= anchors[0]) d = 0;
-      else if (line >= anchors[anchors.length - 1]) d = lens[lens.length - 1];
-      else {
-        let j = 0;
-        while (j < anchors.length - 2 && anchors[j + 1] <= line) j++;
-        const f = (line - anchors[j]) / (anchors[j + 1] - anchors[j] || 1);
-        d = lens[keyAt[j]] + f * (lens[keyAt[j + 1]] - lens[keyAt[j]]);
-      }
-      let i = 1;
-      while (i < lens.length - 1 && lens[i] < d) i++;
-      const u = (d - lens[i - 1]) / (lens[i] - lens[i - 1] || 1);
-      const A = pts[i - 1];
-      const B = pts[i];
-      return { x: A.x + (B.x - A.x) * u - window.scrollX, y: A.y + (B.y - A.y) * u - window.scrollY, h: A.h + (B.h - A.h) * u };
-    };
-    const remeasure = () => {
-      snake = null;
-    };
-    window.addEventListener("resize", remeasure);
 
-    // DESK: one long, lazy S over the desk, high, its shadow on the things below:
-    // in at the top left (where the work list ended), out to the right, back across
-    // to the left, and down the margin to exactly where the flight section's plane
-    // starts. It stays over the mat (never out over the page above it).
+    // DESK: down the left side of the desk in a gentle wave, high, its shadow
+    // on the things below, to exactly where the flight section's plane starts.
+    // About as far as the page scrolls, so it moves at the page's own pace.
     const deskAt = (el: Element, t: number): Pt => {
       const b = el.getBoundingClientRect();
       const keys: Pt[] = [
-        { x: b.left + b.width * 0.08, y: b.top + 40, h: 0.9 },
-        { x: b.left + b.width * 0.45, y: b.top + b.height * 0.1, h: 1 },
-        { x: b.left + b.width * 0.8, y: b.top + b.height * 0.22, h: 1 },
-        { x: b.left + b.width * 0.9, y: b.top + b.height * 0.38, h: 1 },
-        { x: b.left + b.width * 0.74, y: b.top + b.height * 0.53, h: 0.95 },
-        { x: b.left + b.width * 0.4, y: b.top + b.height * 0.63, h: 0.95 },
-        { x: b.left + b.width * 0.1, y: b.top + b.height * 0.78, h: 0.9 },
+        { x: b.left + b.width * 0.1, y: b.top + 30, h: 0.9 },
+        { x: b.left + b.width * 0.24, y: b.top + b.height * 0.28, h: 1 },
+        { x: b.left + b.width * 0.06, y: b.top + b.height * 0.55, h: 0.95 },
+        { x: b.left + b.width * 0.16, y: b.top + b.height * 0.8, h: 0.9 },
       ];
       const flight = q("[data-tour-flight]")?.getBoundingClientRect();
       if (flight) {
         // the last stretch already points the way the flight plane sets off (down
-        // and to the right, about 50 degrees), so the handover has no turn in it
+        // and to the right), so the handover has no turn in it
         keys.push({ x: flight.left - 175, y: flight.top - 170, h: 0.95 });
         keys.push({ x: flight.left - 90, y: flight.top - 70, h: 1 });
       } else keys.push({ x: b.left - 60, y: b.bottom + 20, h: 0.9 });
@@ -284,21 +224,21 @@ export default function TourPlane() {
       {
         name: "intro",
         phone: true,
-        el: () => q("[data-trail]"),
-        window: () => [heroAt(0.835), heroAt(0.95)],
-        at: (el, t) => introAt(el as SVGPathElement, t),
+        el: () => q("[data-hl]")?.closest("p") ?? null,
+        window: () => [heroAt(0.835), heroAt(0.97)],
+        at: (el, t) => introAt(el, t),
       },
       {
         name: "work",
         el: () => q("[data-tour-marker]"),
-        window: (el) => {
-          const list = el.parentElement as HTMLElement;
-          const rows = list.querySelectorAll("li[data-row]");
-          const first = rows[0] ?? list;
-          const last = rows[rows.length - 1] ?? list;
-          return [pageTop(first) - vh() * 0.5, pageTop(last) + (last as HTMLElement).offsetHeight - vh() * 0.5];
+        // exactly the stretch the Work section is pinned for
+        window: () => {
+          const tr = q("[data-work-track]") as HTMLElement | null;
+          if (!tr) return [0, 0];
+          const top = pageTop(tr) - 76;
+          return [top, top + tr.offsetHeight - (vh() - 76)];
         },
-        at: (_el, _t, S) => workAt(S),
+        at: (el, t) => workAt(el, t),
       },
       {
         name: "desk",
@@ -361,9 +301,8 @@ export default function TourPlane() {
           if (b === Number.POSITIVE_INFINITY) return { want: st.at(el, 0, S), visible: 1, stop: st.name };
           const t = clamp((S - a) / (b - a), 0, 1);
           const hide = st.hidden && flightReport().flying;
-          // it leaves dots where nothing else draws its path: the intro's sweep (the
-          // pen trail draws itself after that), the work list and the desk
-          const dots = st.name === "desk" || st.name === "work" || (st.name === "intro" && t < SCENIC);
+          // it leaves fading dots behind it, except on the work rail (the rail is its path)
+          const dots = st.name === "desk" || st.name === "intro";
           return { want: st.at(el, t, S), visible: hide ? 0 : 1, stop: st.name, dots };
         }
         const next = list[i + 1];
@@ -458,6 +397,10 @@ export default function TourPlane() {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       const S = window.scrollY;
+      // the intro's highlights are painted by the plane as it crosses them
+      const ia = heroAt(0.835);
+      const ib = heroAt(0.97);
+      paint(ib > ia ? (S - ia) / (ib - ia) : 1);
       const here = where(S);
       let want = here.want ?? (lastWant ? { ...lastWant } : { x: vw() + 100, y: -100, h: 1 });
       const resting = here.stop === "letter";
@@ -484,7 +427,13 @@ export default function TourPlane() {
       // which way it faces: along the route a little ahead, not the way the screen moved
       let heading = angle;
       if (here.stop === "letter") heading = -0.5;
-      else if (here.want) {
+      else if (here.stop === "work") {
+        // nose pointing left at the name; dipping as it glides down to the next
+        const a2 = where(S + 10).want;
+        const b2 = where(S - 10).want;
+        const dy = a2 && b2 ? a2.y - b2.y : 0;
+        heading = Math.PI - clamp(Math.atan2(dy, 24), -1.1, 1.1);
+      } else if (here.want) {
         const ahead = where(S + 10).want;
         const behind = where(S - 10).want;
         if (ahead && behind) {
@@ -543,7 +492,6 @@ export default function TourPlane() {
       stageLayer?.remove();
       delete document.documentElement.dataset.tour;
       window.removeEventListener("pointerdown", gust);
-      window.removeEventListener("resize", remeasure);
       window.removeEventListener("tour:letter-sent", onSent);
       window.removeEventListener("tour:letter-reset", onReset);
     };
