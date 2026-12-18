@@ -6,7 +6,7 @@
 //   r = how far through the track you've scrolled (0-1)
 //   p = where the hero's timeline is (0-1)
 
-export const HERO_TRACK_SVH = 740; // must match .track in Journey.module.css
+export const HERO_TRACK_SVH = 800; // must match .track in Journey.module.css
 const FOLD_END = 0.835;
 // the scroll the fold used to take on the old 540svh track, as a share of the new one
 const R_BREAK = (FOLD_END * (540 - 100)) / (HERO_TRACK_SVH - 100);

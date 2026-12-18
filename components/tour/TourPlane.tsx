@@ -160,9 +160,8 @@ export default function TourPlane() {
     };
 
     // INTRO: it comes back in from the top right (where the 3D plane left) and
-    // goes once round the statement: along the top, down the left side, under
-    // it and out to the right. It never crosses the words. Each highlight paints
-    // in while the plane is on its stretch of the flight. Its trail is dots that fade, so no old path is left lying about.
+    // flies the route drawn below, round the statement and through two loops on
+    // the right. It never crosses the words. Its trail is dots that fade, so no old path is left lying about.
     const marks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-hl]"));
     // The intro's points are measured from the pinned hero stage (not the
     // window), so they stay attached to it after it lets go and scrolls away.
@@ -175,8 +174,6 @@ export default function TourPlane() {
       const H = Math.min(st?.height ?? vh(), vh());
       const X = (f: number) => ox + W * f;
       const Y = (f: number) => oy + H * f;
-      const left = (d: number) => Math.max(r.left - d, ox + 34);
-      const right = Math.max(r.right, X(0.45));
       // on a phone the words fill the width: round the statement and away, no loop
       if (W < 700)
         return [
@@ -192,29 +189,74 @@ export default function TourPlane() {
           { x: X(0.8), y: Y(0.95), h: 0.85 },
           { x: X(0.6), y: Y(1.1), h: 0.85 },
         ];
-      // one round: in from the top right, along the top, down the left side,
-      // under the words, and out to the right, where it hands over to the work
+      // The route Srivathsa drew (as fractions of the screen): in from the top
+      // right, a long sweep left across the top, down the far left side, along
+      // the bottom under the words, up to the right into a small loop, then one
+      // big loop round the right side and out at the bottom. It stays clear of
+      // the words the whole way.
+      // On any screen the words sit somewhere a little different, so a point that
+      // would land on them is pushed out to the nearest clear side (28px away).
+      const pad = 28;
+      const P = (fx: number, fy: number, h: number): Pt => {
+        const x = X(fx);
+        const y = Y(fy);
+        if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) return { x, y, h };
+        const out = [
+          { d: x - (r.left - pad), x: Math.max(r.left - pad, ox + 30), y },
+          { d: r.right + pad - x, x: r.right + pad, y },
+          { d: y - (r.top - pad), x, y: r.top - pad },
+          { d: r.bottom + pad - y, x, y: r.bottom + pad },
+        ].sort((a, b) => a.d - b.d)[0];
+        return { x: out.x, y: out.y, h };
+      };
       return [
-        { x: X(1) + 50, y: Y(0.05), h: 1 },
-        { x: X(0.84), y: Y(0.14), h: 1 },
-        { x: X(0.62), y: Math.max(r.top - H * 0.14, oy + 96), h: 0.95 },
-        { x: r.left + r.width * 0.25, y: Math.max(r.top - H * 0.09, oy + 100), h: 0.9 },
-        { x: left(W * 0.07), y: r.top + r.height * 0.12, h: 0.85 },
-        { x: left(W * 0.1), y: r.top + r.height * 0.55, h: 0.8 },
-        { x: left(W * 0.06), y: r.bottom + H * 0.02, h: 0.75 },
-        { x: r.left + r.width * 0.3, y: r.bottom + H * 0.1, h: 0.7 },
-        { x: r.left + r.width * 0.75, y: r.bottom + H * 0.07, h: 0.75 },
-        { x: Math.min(right + W * 0.08, X(0.7)), y: r.top + r.height * 0.8, h: 0.8 },
+        P(1.03, 0.02, 1),
+        P(0.89, 0.1, 1),
+        P(0.82, 0.15, 0.95),
+        P(0.66, 0.25, 0.9),
+        P(0.55, 0.24, 0.9),
+        P(0.44, 0.19, 0.9),
+        P(0.33, 0.18, 0.9),
+        P(0.22, 0.17, 0.88),
+        P(0.13, 0.21, 0.86),
+        P(0.085, 0.31, 0.84),
+        P(0.066, 0.5, 0.82),
+        P(0.066, 0.67, 0.8),
+        P(0.085, 0.81, 0.78),
+        P(0.13, 0.885, 0.76),
+        P(0.2, 0.91, 0.75),
+        P(0.29, 0.885, 0.75),
+        P(0.38, 0.83, 0.76),
+        P(0.47, 0.745, 0.78),
+        P(0.56, 0.67, 0.8),
+        // the small loop, clockwise
+        P(0.64, 0.585, 0.82),
+        P(0.7, 0.57, 0.84),
+        P(0.725, 0.63, 0.85),
+        P(0.69, 0.72, 0.85),
+        P(0.645, 0.76, 0.84),
+        P(0.598, 0.72, 0.84),
+        P(0.583, 0.63, 0.86),
+        // up into the big loop, round the right side and down
+        P(0.6, 0.48, 0.9),
+        P(0.655, 0.39, 0.94),
+        P(0.74, 0.35, 0.97),
+        P(0.825, 0.385, 1),
+        P(0.887, 0.47, 1),
+        P(0.912, 0.6, 1),
+        P(0.912, 0.745, 0.98),
+        P(0.89, 0.87, 0.95),
+        P(0.84, 0.935, 0.92),
+        P(0.76, 0.955, 0.88),
       ];
     };
     const introAt = (el: Element, t: number): Pt => along(curve(introKeys(el)), ease(t) * 0.12 + t * 0.88);
     // when each phrase paints: the first along the top, the second down the
-    // left side, the third ("pages you can poke at") as it passes under the
-    // words. The last one finishes just as the plane heads off to the work.
+    // left side, the third ("pages you can poke at") along the bottom.
     const PAINT_KEYS: [number, number][] = [
-      [2, 4],
-      [4, 7],
-      [7, 9],
+      [3, 8],
+      [8, 12],
+      [12, 17],
     ];
     let paintKey = "";
     const paint = (el: Element | null, t: number) => {
@@ -453,9 +495,9 @@ export default function TourPlane() {
                 ? along(
                     curve([
                       P1,
-                      { x: P1.x + vw() * 0.14, y: P1.y + vh() * 0.06, h: 0.8 },
-                      { x: Math.max(P2.x + vw() * 0.24, P1.x + vw() * 0.2), y: (P1.y + P2.y) / 2, h: 0.7 },
-                      { x: P2.x + vw() * 0.12, y: P2.y - 6, h: 0.5 },
+                      { x: P1.x - vw() * 0.05, y: P1.y - vh() * 0.02, h: 0.8 },
+                      { x: P2.x + vw() * 0.2, y: (P1.y + P2.y) / 2, h: 0.7 },
+                      { x: P2.x + vw() * 0.1, y: P2.y - 4, h: 0.5 },
                       P2,
                     ]),
                     t,
