@@ -1,0 +1,61 @@
+/* GitHub days shaded into graph-paper squares, beside the Work heading */
+/* sits just after the heading, leaving the right side to the sheets. It takes
+   no height in the row, so adding it doesn't push the project list down */
+.slot {
+  position: relative;
+  align-self: flex-start;
+  height: 0;
+  margin-right: auto;
+  margin-left: clamp(28px, 4vw, 72px);
+}
+.wrap {
+  position: absolute;
+  left: 0;
+  top: 12px; /* hangs down from the heading's top, into the space under it */
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  color: var(--pen);
+  text-decoration: none;
+}
+.grid {
+  display: block;
+  overflow: visible;
+}
+.lines {
+  fill: none;
+  stroke: var(--grid-major);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.ink {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.hit,
+.on {
+  fill: transparent;
+}
+.on {
+  stroke: var(--pen);
+  stroke-width: 1.5;
+}
+.caption {
+  width: 17ch;
+  text-wrap: balance;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.wrap:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+@media (max-width: 860px) {
+  .slot {
+    display: none;
+  }
+}

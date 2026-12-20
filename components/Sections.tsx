@@ -39,7 +39,10 @@ export function Intro() {
   );
 }
 
-export function Work() {
+// `aside`: shown beside the heading (the GitHub squares). Passed in by the page,
+// because this file is also used inside client components, and the squares are
+// read on the server.
+export function Work({ aside }: { aside?: React.ReactNode }) {
   return (
     <section id="work" className={s.work} data-layer aria-labelledby="work-title" data-scene="stack">
       <div className="wrap">
@@ -49,6 +52,7 @@ export function Work() {
               <h2 id="work-title" data-reveal>
                 Work
               </h2>
+              {aside}
             </div>
           }
         />

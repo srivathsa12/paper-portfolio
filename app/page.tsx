@@ -11,6 +11,7 @@ import SmoothScroll from "@/components/journey/SmoothScroll";
 import Reveals from "@/components/journey/Reveals";
 import s from "@/components/journey/Journey.module.css";
 import { site } from "@/content/site";
+import Commits from "@/components/Commits";
 import { siteUrl } from "@/lib/siteUrl";
 
 // Tells search engines who this site is about (shown as a profile in results).
@@ -33,7 +34,7 @@ export default function Home() {
       <SmoothScroll />
       <TourPlane />
       <JourneyHero />
-      <Work />
+      <Work aside={<Commits />} />
       <About />
       <Letter />
       <Reveals />
