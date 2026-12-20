@@ -140,6 +140,53 @@
   letter-spacing: -0.042em;
   text-wrap: balance;
 }
+/* earlier headlines, left on the page and crossed out in pen */
+.drafts {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(17px, 0.6rem + 0.9vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink-3);
+}
+.drafts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+/* the strike is a pen line drawn across, right to left (the way the plane flies over it) */
+.draft {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+}
+.draft::after {
+  content: "";
+  position: absolute;
+  left: -0.15em;
+  right: -0.15em;
+  top: calc(50% - 1px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pen);
+  transform: rotate(-1.2deg) scaleX(var(--strike, 1));
+  transform-origin: right center;
+}
+.draftNote {
+  font-size: 1.05em;
+  transform: rotate(-3deg);
+}
+@media (max-width: 900px) {
+  .drafts {
+    margin-bottom: 16px;
+  }
+}
+
 /* highlighter strokes in the stationery colours */
 .hl {
   color: inherit;

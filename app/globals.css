@@ -431,6 +431,13 @@ html[data-tour] [data-tour-marker] svg {
 html[data-tour] [data-hl] {
   background-size: calc(var(--paint, 0) * 100%) 70% !important;
 }
+html[data-tour] [data-draft] {
+  --strike: var(--cross, 0);
+}
+/* its pen note is written once the line is crossed out */
+html[data-tour] [data-draft-note] {
+  opacity: clamp(0, (var(--cross, 0) - 0.8) * 5, 1);
+}
 html[data-tour] [data-trail-svg] {
   visibility: hidden;
 }

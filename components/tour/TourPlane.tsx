@@ -259,6 +259,13 @@ export default function TourPlane() {
       [12, 17],
     ];
     let paintKey = "";
+    const drafts = () => Array.from(document.querySelectorAll<HTMLElement>("[data-draft]"));
+    // the drafts sit just under the sweep along the top: struck one after the other
+    // (the plane flies right to left above them; these keys are where it's over each)
+    const DRAFT_KEYS: [number, number][] = [
+      [5, 8],
+      [6, 8],
+    ];
     const paint = (el: Element | null, t: number) => {
       const ms = marks();
       if (!el || !ms.length) return;
@@ -273,10 +280,18 @@ export default function TourPlane() {
         const [a, b] = (vw() < 700 ? phoneKeys[i] : PAINT_KEYS[i]) ?? [2, 8];
         return clamp((d - f[a]) / (f[b] - f[a] || 1), 0, 1);
       });
-      const key = vals.map((v) => v.toFixed(3)).join("|");
+      // the crossed-out drafts above the statement are struck as it sweeps over them
+      const ds = drafts();
+      const strikes = ds.map((_, i) => {
+        const [a, b] = (vw() < 700 ? [[0, 1], [1, 2]] : DRAFT_KEYS)[i] ?? [1, 3];
+        return clamp((d - f[a]) / (f[b] - f[a] || 1), 0, 1);
+      });
+      const key = [...vals, ...strikes].map((v) => v.toFixed(3)).join("|");
       if (key === paintKey) return;
       paintKey = key;
       ms.forEach((m, i) => m.style.setProperty("--paint", vals[i].toFixed(3)));
+      // set on the line (not just the words) so its pen note can follow the strike
+      ds.forEach((m, i) => (m.parentElement ?? m).style.setProperty("--cross", strikes[i].toFixed(3)));
     };
 
     // WORK: the section is pinned and each project gets the same stretch of

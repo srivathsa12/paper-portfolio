@@ -99,6 +99,17 @@ function Intro() {
   return (
     <div className={s.introInner}>
       <div className={s.introText}>
+        {/* earlier tries at this line, crossed out by the plane as it passes */}
+        <ul className={s.drafts} aria-label="Earlier drafts of this line">
+          {site.introDrafts.map((d) => (
+            <li key={d.text}>
+              <del className={s.draft} data-draft>
+                {d.text}
+              </del>
+              {d.note ? <span className={`pen ${s.draftNote}`} data-draft-note>{d.note}</span> : null}
+            </li>
+          ))}
+        </ul>
         <p className={s.statement}>
           {site.introStatement.split(/(\[[^\]]+\])/).map((part, i) =>
             part.startsWith("[") ? (
