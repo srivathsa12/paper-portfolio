@@ -503,7 +503,24 @@ export default function TourPlane() {
       return { x: p.x - window.scrollX, y: p.y - window.scrollY, h };
     };
 
-    type Where = { want: Pt | null; visible: number; stop?: string; dots?: boolean };
+    // ink: 1 = a normal trail; less while the pen is running dry (see dryInk)
+    type Where = { want: Pt | null; visible: number; stop?: string; dots?: boolean; ink?: number; t?: number };
+
+    // ----- the pen runs dry, once -----
+    // Just after Work, coming down to the desk, the trail thins out and stops, as if
+    // the pen were out of ink. Then the plane gives itself a quick shake, a
+    // scribbled note says so, and the ink comes back. Once per visit.
+    // (fractions of the desk stretch: starts fading, runs out, ink back)
+    const DRY = [0.37, 0.45, 0.53];
+    let dryDone = false;
+    let shakeAt = -1;
+    const dryInk = (t: number) => {
+      if (dryDone) return 1;
+      if (t < DRY[0]) return 1;
+      if (t < DRY[1]) return 1 - ((t - DRY[0]) / (DRY[1] - DRY[0])) * 0.8; // fading, more and more sparse
+      if (t < DRY[2]) return 0; // dry
+      return 1;
+    };
     // where the plane is for scroll position S (read off the page as it is now)
     const where = (S: number): Where => {
       const list = stops.filter((st) => (!phone() || st.phone) && st.el());
@@ -520,7 +537,8 @@ export default function TourPlane() {
           const hide = st.hidden && flightReport().flying;
           // it leaves fading dots behind it, except on the work rail (the rail is its path)
           const dots = st.name === "desk" || st.name === "intro";
-          return { want: st.at(el, t, S), visible: hide ? 0 : 1, stop: st.name, dots };
+          const ink = st.name === "desk" ? dryInk(t) : 1;
+          return { want: st.at(el, t, S), visible: hide ? 0 : 1, stop: st.name, dots, ink, t };
         }
         const next = list[i + 1];
         if (next && S > b) {
@@ -613,19 +631,36 @@ export default function TourPlane() {
     };
     const matTop = () => q("#about")?.getBoundingClientRect() ?? null;
     let lastDot: { x: number; y: number; layer: HTMLElement | null } = { x: -999, y: -999, layer: null };
-    const dropDot = (x: number, y: number, stop?: string) => {
+    const dropDot = (x: number, y: number, stop?: string, ink = 1) => {
+      if (ink <= 0.02) return;
       const L = layerFor(stop);
       const px = x + L.dx;
       const py = y + L.dy;
-      if (L.el === lastDot.layer && Math.hypot(px - lastDot.x, py - lastDot.y) < 15) return;
+      // a drying pen skips: the dots get further apart as well as fainter
+      if (L.el === lastDot.layer && Math.hypot(px - lastDot.x, py - lastDot.y) < 15 / Math.max(ink, 0.25)) return;
       lastDot = { x: px, y: py, layer: L.el };
       const m = matTop();
       const onMat = !!m && y > m.top && y < m.bottom;
       const dot = document.createElement("i");
       dot.className = onMat ? `${s.dot} ${s.light}` : s.dot;
       dot.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+      if (ink < 1) dot.style.setProperty("--a", (0.75 * ink).toFixed(2));
       dot.addEventListener("animationend", () => dot.remove(), { once: true });
       L.el.appendChild(dot);
+    };
+
+    // the note written beside the plane when it shakes its pen
+    const scribble = (x: number, y: number) => {
+      const n = document.createElement("span");
+      const m = matTop();
+      const onMat = !!m && y > m.top && y < m.bottom;
+      n.className = onMat ? `${s.scribble} ${s.light}` : s.scribble;
+      n.textContent = "*shakes pen*";
+      // just under the plane (clear of the notes on the desk), kept on screen
+      const nx = clamp(x - 70, 16, vw() - 150);
+      n.style.transform = `translate(${(nx + window.scrollX).toFixed(0)}px, ${(y + window.scrollY + 30).toFixed(0)}px) rotate(-4deg)`;
+      n.addEventListener("animationend", () => n.remove(), { once: true });
+      pageLayer.appendChild(n);
     };
 
     let angle = -0.6;
@@ -637,6 +672,8 @@ export default function TourPlane() {
     let lastWant: Pt | null = null;
     let lastScroll = window.scrollY;
     let landedState = false;
+    let wasDry = false;
+    let noted = false;
 
     const frame = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05);
@@ -653,6 +690,12 @@ export default function TourPlane() {
         window.dispatchEvent(new Event("tour:doodle-done"));
       }
       if (drawn) here = { want: drawn, visible: 1, stop: "doodle", dots: true };
+      // the pen just ran dry and the ink is back: shake it (once)
+      if (!dryDone && here.stop === "desk" && wasDry && (here.t ?? 0) >= DRY[2]) {
+        dryDone = true;
+        shakeAt = now;
+      }
+      wasDry = here.stop === "desk" && here.ink === 0 ? true : here.stop === "desk" ? wasDry : false;
       let want = here.want ?? (lastWant ? { ...lastWant } : { x: vw() + 100, y: -100, h: 1 });
       const resting = here.stop === "letter";
       if (sent && resting) {
@@ -732,14 +775,24 @@ export default function TourPlane() {
       const x = want.x + corr.x + push.x;
       const y = want.y + corr.y + push.y;
       shownAt = { x, y };
-      const deg = (angle * 180) / Math.PI;
+      // a quick shake of the pen, dying away over about two thirds of a second
+      let shake = 0;
+      if (shakeAt >= 0) {
+        const st = (now - shakeAt) / 1000;
+        if (st < 0.7) shake = Math.sin(st * 46) * Math.exp(-st * 5) * 22;
+        if (!noted && st > 0.05) {
+          noted = true;
+          scribble(x, y);
+        }
+      }
+      const deg = (angle * 180) / Math.PI + shake;
       // it rolls into a turn about its own long axis
       const roll = clamp(turn * 2.2, -0.7, 0.7) * (180 / Math.PI);
       pl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${deg.toFixed(2)}deg) perspective(400px) rotateX(${roll.toFixed(1)}deg) scale(${size.toFixed(3)})`;
       pl.style.opacity = shown.toFixed(3);
       sh.style.transform = `translate(${(x + 6 + h * 26).toFixed(1)}px, ${(y + 10 + h * 40).toFixed(1)}px) rotate(${deg.toFixed(2)}deg) scale(${size.toFixed(3)})`;
       sh.style.opacity = (shown * (0.3 - h * 0.12)).toFixed(3);
-      if (shown > 0.5 && !landed && here.want && here.dots) dropDot(x, y, here.stop);
+      if (shown > 0.5 && !landed && here.want && here.dots) dropDot(x, y, here.stop, here.ink ?? 1);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);

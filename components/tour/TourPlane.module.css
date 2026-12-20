@@ -48,11 +48,43 @@
 .light {
   background: #fff;
 }
+.scribble.light {
+  background: none;
+  color: #fff;
+}
 @keyframes dot-fade {
   from {
-    opacity: 0.75;
+    opacity: var(--a, 0.75);
   }
   to {
+    opacity: 0;
+  }
+}
+
+/* the note scribbled beside the plane when its pen runs dry */
+.scribble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: var(--font-pen);
+  font-size: 20px;
+  color: var(--pen);
+  animation: scribble 2.6s ease-out forwards;
+}
+@keyframes scribble {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  20% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
     opacity: 0;
   }
 }
