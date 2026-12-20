@@ -17,12 +17,6 @@ export const site = {
   },
   // Shown big after the paper plane flies away, with one small line under it.
   // [square brackets] get a highlighter stroke, each in the next stationery colour.
-  // Earlier tries at the headline, left on the page crossed out (newest last).
-  // Each can carry a short pen note after it.
-  introDrafts: [
-    { text: "I'm a passionate full-stack developer.", note: "not yet." },
-    { text: "I make websites." },
-  ],
   introStatement: "I build [tools that teach], [games that bounce], and [pages you can poke at].",
   introMeta:
     "First-year B.Tech student, Computer Science (AI & ML), Newton School of Technology, Bengaluru.",
