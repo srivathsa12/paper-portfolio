@@ -14,6 +14,7 @@ import gsap from "gsap";
 import { site } from "@/content/site";
 import s from "./ContactLetter.module.css";
 import { DoodleHint } from "./tour/RouteDoodle";
+import { keep, kept } from "@/lib/keep";
 
 type State = "writing" | "sent";
 
@@ -26,9 +27,16 @@ function postDate() {
   return `${day} ${m} ${y}`;
 }
 
-function Postmark({ date }: { date: string }) {
+// `old`: the faded one left from the visitor's last visit, under today's
+function Postmark({ date, old = false }: { date: string; old?: boolean }) {
+  const arc = old ? "pm-arc-old" : "pm-arc";
   return (
-    <svg className={s.postmark} data-postmark viewBox="0 0 220 96" aria-hidden="true">
+    <svg
+      className={old ? `${s.postmark} ${s.oldPostmark}` : s.postmark}
+      data-postmark={old ? undefined : ""}
+      viewBox="0 0 220 96"
+      aria-hidden="true"
+    >
       {/* the wavy cancel lines run off to the left of the ring */}
       {[30, 42, 54, 66].map((y) => (
         <path
@@ -43,10 +51,10 @@ function Postmark({ date }: { date: string }) {
       <circle cx="172" cy="48" r="42" fill="none" stroke="currentColor" strokeWidth="2.6" />
       <circle cx="172" cy="48" r="31" fill="none" stroke="currentColor" strokeWidth="1.4" />
       <defs>
-        <path id="pm-arc" d="M136 48 a36 36 0 0 1 72 0" />
+        <path id={arc} d="M136 48 a36 36 0 0 1 72 0" />
       </defs>
       <text className={s.pmCity}>
-        <textPath href="#pm-arc" startOffset="50%" textAnchor="middle">
+        <textPath href={`#${arc}`} startOffset="50%" textAnchor="middle">
           BENGALURU
         </textPath>
       </text>
@@ -67,17 +75,42 @@ export default function ContactLetter() {
   const [copied, setCopied] = useState(false);
   const [date, setDate] = useState("");
   const [posted, setPosted] = useState(false);
+  const [lastVisit, setLastVisit] = useState(""); // the postmark date of the visit before this one
+  const nameRef = useRef<HTMLInputElement>(null);
 
   // the flap starts opened up behind the letter (set here so GSAP knows its angle)
   useEffect(() => {
     if (flap.current) gsap.set(flap.current, { rotationX: 180, transformOrigin: "50% 0%", zIndex: 1 });
   }, [state]);
 
-  // the date is the visitor's today, so it's set after the page loads
+  // the date is the visitor's today, so it's set after the page loads.
+  // The paper remembers the last day you were here: that day's postmark stays
+  // on the envelope, faded, under today's.
   useEffect(() => {
-    const t = setTimeout(() => setDate(postDate()), 0);
+    const today = postDate();
+    const before = kept<string>("visit");
+    keep("visit", today);
+    const t = setTimeout(() => {
+      setDate(today);
+      if (before && before !== today) setLastVisit(before);
+    }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  // a letter you started and left is still on the page when you come back
+  useEffect(() => {
+    if (state !== "writing") return;
+    const draft = kept<{ message: string; name: string }>("letter");
+    if (draft && body.current && nameRef.current) {
+      body.current.value = draft.message;
+      nameRef.current.value = draft.name;
+    }
+  }, [state]);
+  const saveDraft = () => {
+    const message = body.current?.value ?? "";
+    const name = nameRef.current?.value ?? "";
+    keep("letter", message.trim() || name.trim() ? { message, name } : null);
+  };
 
   const send = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -101,6 +134,7 @@ export default function ContactLetter() {
     const sheet = letter.current;
     const lid = flap.current;
     setPosted(true);
+    keep("letter", null); // sent: nothing left half-written
     if (!env || !sheet || !lid || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       window.dispatchEvent(new Event("tour:letter-sent"));
       return open();
@@ -171,7 +205,7 @@ export default function ContactLetter() {
       </div>
 
       {state === "writing" ? (
-        <form className={s.desk} onSubmit={send} noValidate data-letter>
+        <form className={s.desk} onSubmit={send} onInput={saveDraft} noValidate data-letter>
           <div ref={post} className={s.post} data-posted={posted ? "" : undefined}>
             {/* the envelope's back and its open flap, behind the letter */}
             <div className={s.back} aria-hidden="true" />
@@ -197,7 +231,7 @@ export default function ContactLetter() {
                 <label htmlFor="name" className="pen">
                   from,
                 </label>
-                <input id="name" name="name" className={s.name} autoComplete="name" placeholder="your name" />
+                <input ref={nameRef} id="name" name="name" className={s.name} autoComplete="name" placeholder="your name" />
               </div>
             </div>
 
@@ -217,6 +251,7 @@ export default function ContactLetter() {
                 </svg>
                 <span>₹5</span>
               </div>
+              {lastVisit ? <Postmark date={lastVisit} old /> : null}
               <Postmark date={date} />
               <p className={`pen ${s.address}`} aria-hidden="true">
                 {site.name}

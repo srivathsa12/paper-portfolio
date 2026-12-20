@@ -17,6 +17,16 @@
   opacity: 0.85;
   transition: opacity 1.2s var(--ease-out);
 }
+/* the line the paper kept from before: pencil-faint, dashed like the plane's trail */
+.trace {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 7;
+  opacity: 0.32;
+}
 .line[data-fading] {
   opacity: 0;
 }
@@ -33,6 +43,25 @@
 }
 .hint[data-ready] {
   opacity: 1;
+}
+.hint:not([data-ready]) {
+  pointer-events: none;
+}
+.again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--pen);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.again:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 @media (max-width: 860px), (hover: none) {
   .hint {

@@ -336,8 +336,15 @@ export default function JourneyHero() {
       track.current?.querySelector<SVGPathElement>("[data-trail-mask]");
     const trailPlane =
       track.current?.querySelector<SVGGElement>("[data-trail-plane]");
-    if (trail && trailMask && trailPlane) {
-      const L = trail.getTotalLength();
+    // the drawn trail can't be measured while it isn't rendered (hidden on small
+    // screens, or replaced by the tour plane): then it's simply skipped
+    let L = 0;
+    try {
+      L = trail?.getTotalLength() ?? 0;
+    } catch {
+      L = 0;
+    }
+    if (trail && trailMask && trailPlane && L > 0) {
       trailMask.style.strokeDasharray = `${L} ${L}`;
       const fly = { t: 0 };
       const put = () => {
