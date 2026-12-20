@@ -464,3 +464,17 @@ html[data-tour] [data-tour-stamp][data-landed] svg {
   opacity: 1;
   transform: none;
 }
+
+/* the contact page while you can draw a route for the plane */
+#contact {
+  position: relative;
+}
+#contact[data-doodle] {
+  cursor: crosshair;
+}
+#contact[data-doodle] :is(input, textarea) {
+  cursor: text;
+}
+#contact[data-doodle] :is(a, button) {
+  cursor: pointer;
+}

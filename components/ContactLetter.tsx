@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { site } from "@/content/site";
 import s from "./ContactLetter.module.css";
+import { DoodleHint } from "./tour/RouteDoodle";
 
 type State = "writing" | "sent";
 
@@ -166,6 +167,7 @@ export default function ContactLetter() {
             ))}
           </ul>
         </div>
+        <DoodleHint />
       </div>
 
       {state === "writing" ? (

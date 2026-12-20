@@ -444,6 +444,50 @@ export default function TourPlane() {
     window.addEventListener("tour:letter-sent", onSent);
     window.addEventListener("tour:letter-reset", onReset);
 
+    // ----- your turn: a route drawn on the contact page (see RouteDoodle) -----
+    // The plane lifts off the stamp, flies to the start of your line, flies your
+    // line, and comes home to the stamp. The route is kept in page coordinates,
+    // so it stays on your ink while you scroll.
+    let doodle: { line: Pt[]; len: number; start: number } | null = null;
+    const DOODLE_SPEED = 430; // px a second along the line
+    const onDoodle = (e: Event) => {
+      const drawn = (e as CustomEvent<{ x: number; y: number }[]>).detail;
+      const stampEl = q("[data-tour-stamp]");
+      if (doodle || sent || !stampEl || drawn.length < 2) return;
+      const c = centre(stampEl);
+      const home: Pt = { x: c.x - 6 + window.scrollX, y: c.y - 4 + window.scrollY, h: 0 };
+      // thin the hand-drawn points out (the curve smooths between them)
+      const ink: Pt[] = [];
+      for (const p of drawn) {
+        const last = ink[ink.length - 1];
+        if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 22) ink.push({ x: p.x, y: p.y, h: 0.8 });
+      }
+      const end = drawn[drawn.length - 1];
+      if (Math.hypot(end.x - ink[ink.length - 1].x, end.y - ink[ink.length - 1].y) > 6) ink.push({ ...end, h: 0.8 });
+      const first = ink[0];
+      const last = ink[ink.length - 1];
+      // a short climb off the stamp, and a wide easy turn back to it at the end
+      const lift: Pt = { x: home.x + (first.x - home.x) * 0.3, y: Math.min(home.y, first.y) - 70, h: 1 };
+      const back: Pt = { x: last.x + (home.x - last.x) * 0.55, y: Math.min(last.y, home.y) - 90, h: 1 };
+      const line = curve([home, lift, ...ink, back, home]);
+      let len = 0;
+      for (let i = 1; i < line.length; i++) len += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+      doodle = { line, len, start: performance.now() };
+    };
+    window.addEventListener("tour:doodle", onDoodle);
+    // where it is on the drawn route at time `now` (screen coordinates), or null when done
+    const doodleAt = (now: number): Pt | null => {
+      if (!doodle) return null;
+      const T = doodle.len / DOODLE_SPEED + 0.5; // a little extra time to ease in and out
+      const t = (now - doodle.start) / 1000 / T;
+      if (t >= 1) return null;
+      const u = ease(t) * 0.5 + t * 0.5;
+      const p = along(doodle.line, u);
+      // high in the middle, settling down as it comes home
+      const h = Math.min(p.h, 0.25 + Math.sin(Math.PI * t) * 0.9);
+      return { x: p.x - window.scrollX, y: p.y - window.scrollY, h };
+    };
+
     type Where = { want: Pt | null; visible: number; stop?: string; dots?: boolean };
     // where the plane is for scroll position S (read off the page as it is now)
     const where = (S: number): Where => {
@@ -519,7 +563,7 @@ export default function TourPlane() {
     const push = { x: 0, y: 0, vx: 0, vy: 0 };
     let shownAt = { x: vw() + 100, y: -100 };
     const gust = (e: PointerEvent) => {
-      if ((e.target as HTMLElement).closest("a, button, input, textarea, [data-tour-flight], [data-live]")) return;
+      if ((e.target as HTMLElement).closest("a, button, input, textarea, [data-tour-flight], [data-live], #contact[data-doodle]")) return;
       const dx = shownAt.x - e.clientX;
       const dy = shownAt.y - e.clientY;
       const d = Math.hypot(dx, dy) || 1;
@@ -528,6 +572,8 @@ export default function TourPlane() {
       push.vy += (dy / d) * 800 * f;
     };
     window.addEventListener("pointerdown", gust);
+    const tellLanded = () => window.dispatchEvent(new CustomEvent("tour:landed", { detail: landedState }));
+    window.addEventListener("tour:ask-landed", tellLanded);
 
     // ----- the trail: dots left on the page behind the plane, fading out -----
     // Each dot is a tiny element placed ON the page (or on the pinned hero, while
@@ -585,7 +631,13 @@ export default function TourPlane() {
       const ia = heroAt(0.835);
       const ib = heroAt(0.99);
       paint(q("[data-hl]")?.closest("p")?.parentElement ?? null, ib > ia ? (S - ia) / (ib - ia) : 1);
-      const here = where(S);
+      let here = where(S);
+      const drawn = doodleAt(now);
+      if (doodle && !drawn) {
+        doodle = null;
+        window.dispatchEvent(new Event("tour:doodle-done"));
+      }
+      if (drawn) here = { want: drawn, visible: 1, stop: "doodle", dots: true };
       let want = here.want ?? (lastWant ? { ...lastWant } : { x: vw() + 100, y: -100, h: 1 });
       const resting = here.stop === "letter";
       if (sent && resting) {
@@ -616,6 +668,10 @@ export default function TourPlane() {
         const b2 = where(S - 10).want;
         const dy = a2 && b2 ? a2.y - b2.y : 0;
         heading = Math.PI - clamp(Math.atan2(dy, 24), -1.1, 1.1);
+      } else if (drawn) {
+        const a2 = doodleAt(now + 30);
+        const b2 = doodleAt(now - 30);
+        if (a2 && b2 && Math.hypot(a2.x - b2.x, a2.y - b2.y) > 0.8) heading = Math.atan2(a2.y - b2.y, a2.x - b2.x);
       } else if (here.want) {
         const ahead = where(S + 10).want;
         const behind = where(S - 10).want;
@@ -651,6 +707,8 @@ export default function TourPlane() {
         landedState = landed;
         if (landed) stampEl.dataset.landed = "";
         else delete stampEl.dataset.landed;
+        // tells the drawing layer it's your turn (or not any more)
+        if (!doodle) window.dispatchEvent(new CustomEvent("tour:landed", { detail: landed }));
       }
       shown += ((landed ? 0 : here.visible) - shown) * (1 - Math.exp(-10 * dt));
 
@@ -677,6 +735,8 @@ export default function TourPlane() {
       stageLayer?.remove();
       delete document.documentElement.dataset.tour;
       window.removeEventListener("pointerdown", gust);
+      window.removeEventListener("tour:ask-landed", tellLanded);
+      window.removeEventListener("tour:doodle", onDoodle);
       window.removeEventListener("tour:letter-sent", onSent);
       window.removeEventListener("tour:letter-reset", onReset);
     };

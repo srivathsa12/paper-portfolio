@@ -5,6 +5,7 @@
 import { site } from "@/content/site";
 import WorkStack from "./WorkStack";
 import ContactLetter from "./ContactLetter";
+import RouteDoodle from "./tour/RouteDoodle";
 import s from "./Sections.module.css";
 
 export function Hero({ compact = false }: { compact?: boolean }) {
@@ -64,6 +65,7 @@ export function Letter() {
       <div className="wrap">
         <ContactLetter />
       </div>
+      <RouteDoodle />
     </section>
   );
 }
