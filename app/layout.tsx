@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   title: { default: `${site.name} — ${site.role}`, template: `%s — ${site.name}` },
   description: site.intro,
   authors: [{ name: site.name, url: site.links[0]?.href }],
+  other: { copyright: site.copyright },
   alternates: { canonical: "./" }, // each page names its own address
   openGraph: { type: "website", siteName: site.name, locale: "en_IN" },
   twitter: { card: "summary_large_image" },

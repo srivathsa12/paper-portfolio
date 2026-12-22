@@ -90,6 +90,7 @@ export default function Footer() {
 
         <p className={s.base}>
           <span className="pen">thanks for reading all the way down</span>
+          <small className={s.copyright}>{site.copyright}</small>
           <Link href="#main" className={`pen-link ${s.top}`}>
             Back to the top
           </Link>

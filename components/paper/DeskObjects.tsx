@@ -2,8 +2,8 @@
 
 // The things lying on the desk around the sheet are the menu:
 //   the ID card    → About
-//   the paper stack → Work
-//   the pen         → Contact
+//   the notebook   → Work
+//   the pen        → Contact
 // Point at one and it lifts off the desk with a handwritten label; click it
 // to go there. The header has the same links for keyboards and screen readers.
 
@@ -99,10 +99,19 @@ function makeCardTexture() {
   return tex;
 }
 
-// ---------- the stack of project sheets ----------
-function makeStackTexture() {
-  const W = 600;
-  const H = 780;
+// ---------- the project notebook ----------
+// A hardcover book, so the sheet with the name stays the only graph paper here.
+const BOOK_W = 1.0;
+const BOOK_H = 1.32;
+const COVER = "#27336b";
+const TABS = ["#ffd84a", "#f4f1e8", "#8ea2f2"]; // one page marker per project, in turn
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+
+// The front cover: cloth, a crease by the spine, a glued label and white pen.
+function makeCoverTexture() {
+  const W = 800;
+  const H = Math.round((W * BOOK_H) / BOOK_W);
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -112,31 +121,50 @@ function makeStackTexture() {
   tex.anisotropy = 8;
   const draw = () => {
     const { sans, pen } = fonts();
-    g.fillStyle = "#fbf9f2";
+    g.fillStyle = COVER;
     g.fillRect(0, 0, W, H);
-    // ruled like the big sheet: a margin, and a heavier line every five squares
-    for (let k = 1; k <= 25; k++) {
-      const major = k % 5 === 0 || k === 1;
-      g.fillStyle = `rgba(48,92,190,${major ? 0.38 : 0.18})`;
-      const t = major ? 3 : 2;
-      if (k <= 19) g.fillRect(k * 30 - t / 2, 30, t, H - 60);
-      g.fillRect(30, k * 30 - t / 2, W - 60, t);
+    // the weave of the cloth
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 14000; i++) {
+      g.fillStyle = rand() > 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,20,.07)";
+      const long = 4 + rand() * 12;
+      if (i % 2) g.fillRect(rand() * W, rand() * H, long, 1.5);
+      else g.fillRect(rand() * W, rand() * H, 1.5, long);
     }
+    // the crease where the cover opens
+    const crease = g.createLinearGradient(62, 0, 98, 0);
+    crease.addColorStop(0, "rgba(0,0,20,0)");
+    crease.addColorStop(0.45, "rgba(0,0,20,.38)");
+    crease.addColorStop(0.6, "rgba(255,255,255,.1)");
+    crease.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = crease;
+    g.fillRect(62, 0, 36, H);
+    // the label
+    g.save();
+    g.shadowColor = "rgba(0,0,20,.4)";
+    g.shadowBlur = 10;
+    g.shadowOffsetY = 4;
+    g.fillStyle = "#fbf9f2";
+    roundRect(g, 160, 150, 500, 330, 10);
+    g.fill();
+    g.restore();
     g.fillStyle = "#121317";
-    g.font = `640 92px ${sans}`;
-    g.fillText("Work", 56, 170);
+    g.font = `640 138px ${sans}`;
+    g.fillText("Work", 200, 320);
     g.fillStyle = "#45474f";
-    g.font = `450 34px ${sans}`;
-    g.fillText(`${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][projects.length] ?? projects.length} things I made`, 58, 228);
-    g.fillStyle = PEN_BLUE;
-    g.font = `400 54px ${pen}`;
-    g.fillText("have a look", 60, 640);
-    g.strokeStyle = PEN_BLUE;
-    g.lineWidth = 6;
+    g.font = `450 46px ${sans}`;
+    g.fillText(`${WORDS[projects.length] ?? projects.length} things I made`, 206, 410);
+    // white pen, straight on the cloth
+    g.fillStyle = "#f1f3ff";
+    g.font = `400 76px ${pen}`;
+    g.fillText("have a look", 200, 850);
+    g.strokeStyle = "#f1f3ff";
+    g.lineWidth = 7;
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(60, 668);
-    g.quadraticCurveTo(220, 690, 330, 662);
+    g.moveTo(202, 888);
+    g.quadraticCurveTo(410, 916, 560, 880);
     g.stroke();
   };
   draw();
@@ -146,6 +174,27 @@ function makeStackTexture() {
     wake();
   });
   return tex;
+}
+
+// A board with a square spine edge and rounded corners on the side that opens.
+function makeBoard(w: number, h: number, thick: number, r: number) {
+  const x = w / 2;
+  const y = h / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-x, -y);
+  shape.lineTo(x - r, -y);
+  shape.quadraticCurveTo(x, -y, x, -y + r);
+  shape.lineTo(x, y - r);
+  shape.quadraticCurveTo(x, y, x - r, y);
+  shape.lineTo(-x, y);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 8 });
+  // spread the cover picture over the face
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
 }
 
 // ---------- one clickable object ----------
@@ -244,22 +293,37 @@ export function IdCard({ progress }: { progress: RefObject<number> }) {
   );
 }
 
-export function PaperStack({ progress }: { progress: RefObject<number> }) {
-  const [map] = useState(makeStackTexture);
-  const paper = <meshStandardMaterial color="#efece4" roughness={0.9} />;
+export function Notebook({ progress }: { progress: RefObject<number> }) {
+  const [map] = useState(makeCoverTexture);
+  const [board] = useState(() => makeBoard(BOOK_W, BOOK_H, 0.014, 0.07));
+  const [pages] = useState(() => makeBoard(BOOK_W - 0.05, BOOK_H - 0.03, 0.066, 0.05));
+  const step = 0.2;
   return (
-    <Pickable label="my work" target="work" position={[2.05, 0, -0.55]} rotation={-0.22} labelAt={[0, 0.35, -0.8]} progress={progress}>
-      <mesh position={[0.05, 0.01, 0.04]} rotation={[0, 0.09, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.0, 0.02, 1.3]} />
-        {paper}
+    <Pickable label="my work" target="work" position={[2.05, 0, -0.62]} rotation={-0.2} labelAt={[-0.66, 0.1, 0.1]} progress={progress}>
+      <mesh geometry={board} position={[0, 0.002, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={COVER} roughness={0.85} />
       </mesh>
-      <mesh position={[-0.03, 0.03, 0.01]} rotation={[0, -0.06, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.0, 0.02, 1.3]} />
-        {paper}
+      <mesh geometry={pages} position={[-0.015, 0.016, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#efeadd" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 0.042, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <planeGeometry args={[1.0, 1.3]} />
-        <meshStandardMaterial map={map} roughness={0.85} />
+      {/* the spine */}
+      <mesh position={[-BOOK_W / 2 + 0.007, 0.049, 0]} castShadow>
+        <boxGeometry args={[0.014, 0.09, BOOK_H]} />
+        <meshStandardMaterial color={COVER} roughness={0.85} />
+      </mesh>
+      {projects.map((project, i) => (
+        <mesh
+          key={project.slug}
+          position={[BOOK_W / 2 + 0.012, 0.03 + ((projects.length - i) / projects.length) * 0.04, -0.46 + i * step]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[0.1, 0.003, 0.12]} />
+          <meshStandardMaterial color={TABS[i % TABS.length]} roughness={0.8} />
+        </mesh>
+      ))}
+      <mesh geometry={board} position={[0, 0.082, 0]} castShadow receiveShadow>
+        <meshStandardMaterial map={map} roughness={0.8} />
       </mesh>
     </Pickable>
   );

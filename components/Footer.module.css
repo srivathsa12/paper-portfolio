@@ -74,6 +74,10 @@
 .base .pen {
   font-size: 20px;
 }
+.copyright {
+  font-size: 14px;
+  color: var(--ink-2);
+}
 .top {
   display: inline-flex;
   align-items: center;

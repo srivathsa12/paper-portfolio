@@ -7,7 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
-import { IdCard, PaperStack, PenLink, TipSticky } from "./DeskObjects";
+import { IdCard, Notebook, PenLink, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
 import { takeShadowsDirty } from "@/lib/shadows";
@@ -59,7 +59,7 @@ function SoftShadow({ progress }: { progress: RefObject<number> }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
     const p = progress.current ?? 0;
-    const fade = 1 - Math.min(1, Math.max(0, (p - 0.3) / 0.12));
+    const fade = 1 - THREE.MathUtils.smoothstep(p, 0.02, 0.09); // gone before the first fold uncovers it
     if (material.current) material.current.opacity = 0.55 * fade;
   });
   return (
@@ -211,10 +211,12 @@ export default function DeskScene({
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
         shadow-radius={10}
-        shadow-blurSamples={16}
+        shadow-blurSamples={25}
         shadow-intensity={look.shadow}
-        shadow-camera-near={2}
-        shadow-camera-far={14}
+        // a tight range: a sheet lies a hair above the desk, and with a wide one
+        // the shadow can't tell the two apart (the edges come out like a comb)
+        shadow-camera-near={4}
+        shadow-camera-far={10}
       />
 
       {/* the desk */}
@@ -234,7 +236,7 @@ export default function DeskScene({
         <Pen />
       </PenLink>
       <IdCard progress={progress} />
-      <PaperStack progress={progress} />
+      <Notebook progress={progress} />
       <TipSticky progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />
       {/* last, so it sees everything that moved this frame */}

@@ -82,6 +82,7 @@ export const site = {
     { label: "GitHub", href: "https://github.com/srivathsa12" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/srivathsa-sherla" },
   ],
+  copyright: "© 2026 Srivathsa Sherla. All rights reserved.",
   location: "Bengaluru, India",
   timeZone: "Asia/Kolkata",
 };

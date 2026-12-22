@@ -30,3 +30,7 @@ Open http://localhost:3000. Press **F** to switch between the journey and the fl
 - [ ] Sun: test, fix, deploy on Vercel
 
 Review before launch: the tagline and the closing line in `content/site.ts` are drafts.
+
+## License
+
+© 2026 Srivathsa Sherla. All rights reserved. You're welcome to read the code and learn from it, but please don't copy the site or reuse it as your own. The full terms are in [LICENSE](LICENSE). Fonts, libraries and artwork by others are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
