@@ -112,21 +112,15 @@ function makeStackTexture() {
   tex.anisotropy = 8;
   const draw = () => {
     const { sans, pen } = fonts();
-    g.fillStyle = "#f7f6f1";
+    g.fillStyle = "#fbf9f2";
     g.fillRect(0, 0, W, H);
-    g.strokeStyle = "rgba(36,69,219,.16)";
-    g.lineWidth = 2;
-    for (let x = 0; x <= W; x += 30) {
-      g.beginPath();
-      g.moveTo(x, 0);
-      g.lineTo(x, H);
-      g.stroke();
-    }
-    for (let y = 0; y <= H; y += 30) {
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(W, y);
-      g.stroke();
+    // ruled like the big sheet: a margin, and a heavier line every five squares
+    for (let k = 1; k <= 25; k++) {
+      const major = k % 5 === 0 || k === 1;
+      g.fillStyle = `rgba(48,92,190,${major ? 0.38 : 0.18})`;
+      const t = major ? 3 : 2;
+      if (k <= 19) g.fillRect(k * 30 - t / 2, 30, t, H - 60);
+      g.fillRect(30, k * 30 - t / 2, W - 60, t);
     }
     g.fillStyle = "#121317";
     g.font = `640 92px ${sans}`;

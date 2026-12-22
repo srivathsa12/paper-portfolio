@@ -15,8 +15,8 @@ import { isAwake, onWake, wake } from "@/lib/wake";
 
 // Two looks for the same desk. The home page picks one from the time in Bengaluru.
 const LOOKS = {
-  night: { sky: "#17161a", desk: "#26242a", fleck: 0.035, hemi: 0.26, lamp: 3.1, lampColor: "#fff8ef", shadow: 0.72, env: 0.22 },
-  day: { sky: "#e4ded2", desk: "#d6c8ae", fleck: 0.07, hemi: 1.0, lamp: 1.9, lampColor: "#fffaf0", shadow: 0.42, env: 0.5 },
+  night: { sky: "#17161a", desk: "#26242a", fleck: 0.035, fill: "#f3f0ff", hemi: 0.26, lamp: 3.1, lampColor: "#fff8ef", shadow: 0.72, env: 0.22 },
+  day: { sky: "#e4ded2", desk: "#d6c8ae", fleck: 0.07, fill: "#faf8f6", hemi: 1.12, lamp: 2.05, lampColor: "#fffaf0", shadow: 0.42, env: 0.5 },
 };
 
 // A dark desk surface with a fine, almost invisible grain.
@@ -31,8 +31,8 @@ function makeDeskTexture(base: string, fleck: number) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 26000; i++) {
     const v = rand();
-    g.fillStyle = v > 0.5 ? `rgba(255,250,240,${rand() * fleck})` : `rgba(0,0,0,${rand() * 0.08})`;
-    g.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1);
+    g.fillStyle = v > 0.5 ? `rgba(255,250,240,${rand() * fleck})` : `rgba(60,40,10,${rand() * 0.07})`;
+    g.fillRect(rand() * size, rand() * size, 1 + rand(), 1);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -195,7 +195,7 @@ export default function DeskScene({
       <CameraRig progress={progress} />
 
       {/* soft fill so shadows are never pure black */}
-      <hemisphereLight args={["#f3f0ff", "#0d0c10", look.hemi]} />
+      <hemisphereLight args={[look.fill, "#0d0c10", look.hemi]} />
 
       {/* the desk lamp, up and to the left */}
       <primitive object={lampTarget} />

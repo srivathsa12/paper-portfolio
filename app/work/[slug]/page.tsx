@@ -60,7 +60,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
             </p>
             {project.live && project.liveNote && <p className={s.liveNote}>{project.liveNote}</p>}
           </div>
-          <div className={s.sheet}>
+          <div className={`graph ${s.sheet}`}>
             <ScreenReveal slug={project.slug} title={project.title} className={s.art} priority />
           </div>
         </header>

@@ -25,11 +25,34 @@
   position: absolute;
   inset: 0;
   visibility: hidden;
-  background-color: var(--paper);
+  background: var(--grain), var(--paper); /* the same stock as the page it runs on into */
   transform-origin: 0% 0%;
   box-shadow:
     0 -2px 0 rgba(255, 255, 255, 0.4),
     0 -40px 80px -20px rgba(0, 0, 0, 0.55);
+}
+
+/* the fresh sheet is graph paper too. The ruling is faint, thins out behind the
+   words so they stay easy to read, and is gone by the bottom edge, where the
+   sheet runs on into the plain paper of the Work section. */
+.daylight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    var(--fibre) 0 0 / 256px,
+    linear-gradient(var(--grid-major) 1px, transparent 1px) 50% 0 / 120px 120px,
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 50% 0 / 120px 120px,
+    linear-gradient(var(--grid-minor) 1px, transparent 1px) 50% 0 / 24px 24px,
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px) 50% 0 / 24px 24px;
+  -webkit-mask:
+    radial-gradient(ellipse 46% 48% at 34% 50%, rgba(0, 0, 0, 0.16) 45%, rgba(0, 0, 0, 0.75) 100%),
+    linear-gradient(#000 62%, transparent 97%);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(ellipse 46% 48% at 34% 50%, rgba(0, 0, 0, 0.16) 45%, rgba(0, 0, 0, 0.75) 100%),
+    linear-gradient(#000 62%, transparent 97%);
+  mask-composite: intersect;
 }
 
 /* ---------- the loader: a blue pen line drawing itself ---------- */

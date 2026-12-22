@@ -40,31 +40,77 @@ function seeded(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
-function drawGrid(g: CanvasRenderingContext2D) {
-  g.fillStyle = "#fbfaf6";
+// The ruled area: a bare margin of about two squares all round, like a real pad.
+const COL0 = 2;
+const COL1 = 38;
+const ROW1 = Math.floor(H / SQ) - 2;
+
+// The blank graph paper, drawn once and shared by the front and the back.
+let blank: HTMLCanvasElement | null = null;
+function graphPaper() {
+  if (blank) return blank;
+  blank = document.createElement("canvas");
+  blank.width = W;
+  blank.height = H;
+  const g = blank.getContext("2d")!;
+  const rand = seeded(11);
+  g.fillStyle = "#fcfbf7";
   g.fillRect(0, 0, W, H);
 
-  // paper fibres
-  const rand = seeded(11);
-  for (let i = 0; i < 22000; i++) {
-    g.fillStyle = `rgba(110,100,80,${rand() * 0.03})`;
-    g.fillRect(rand() * W, rand() * H, 1 + rand() * 4, 1 + rand());
+  // held to the light, paper is cloudy: a tiny random picture, blown up soft
+  const cloud = document.createElement("canvas");
+  cloud.width = 24;
+  cloud.height = 34;
+  const cg = cloud.getContext("2d")!;
+  for (let i = 0; i < 24 * 34; i++) {
+    cg.fillStyle = `rgba(110,100,80,${rand() * 0.035})`;
+    cg.fillRect(i % 24, Math.floor(i / 24), 1, 1);
   }
+  g.imageSmoothingQuality = "high";
+  g.drawImage(cloud, 0, 0, W, H);
 
-  // minor lines, then major lines every 5 squares
-  for (let pass = 0; pass < 2; pass++) {
-    const major = pass === 1;
-    g.fillStyle = major ? "rgba(48,92,190,0.30)" : "rgba(48,92,190,0.15)";
-    const thick = major ? 3 : 1.6;
-    for (let i = 0; i * SQ <= W + 1; i++) {
-      if ((i % 5 === 0) !== major) continue;
-      g.fillRect(Math.round(i * SQ - thick / 2), 0, thick, H);
+  // the ruling, printed a square at a time: the ink is never quite even
+  const rule = (major: boolean) => {
+    const thick = major ? 3.4 : 1.8;
+    const ink = major ? 0.4 : 0.2;
+    const seg = (x: number, y: number, w: number, h: number) => {
+      g.fillStyle = `rgba(48,92,190,${(ink * (0.72 + rand() * 0.4)).toFixed(3)})`;
+      g.fillRect(x, y, w, h);
+    };
+    for (let i = COL0; i <= COL1; i++) {
+      if ((i % 5 === 0 || i === COL0 || i === COL1) !== major) continue;
+      for (let j = COL0; j < ROW1; j++) seg(i * SQ - thick / 2, j * SQ, thick, SQ);
     }
-    for (let j = 0; j * SQ <= H + 1; j++) {
-      if ((j % 5 === 0) !== major) continue;
-      g.fillRect(0, Math.round(j * SQ - thick / 2), W, thick);
+    for (let j = COL0; j <= ROW1; j++) {
+      if ((j % 5 === 0 || j === COL0 || j === ROW1) !== major) continue;
+      for (let i = COL0; i < COL1; i++) seg(i * SQ, j * SQ - thick / 2, SQ, thick);
     }
+  };
+  rule(false);
+  rule(true);
+
+  // fibres over the ink: mostly pale ones that break the lines, a few brown ones
+  g.lineCap = "round";
+  for (let i = 0; i < 5200; i++) {
+    const pale = rand() > 0.15;
+    g.strokeStyle = pale ? `rgba(252,251,247,${0.25 + rand() * 0.45})` : `rgba(112,100,80,${0.03 + rand() * 0.06})`;
+    g.lineWidth = 1 + rand() * 1.4;
+    const x = rand() * W;
+    const y = rand() * H;
+    const turn = rand() * Math.PI * 2;
+    const long = 8 + rand() * 26;
+    const bend = (rand() - 0.5) * 1.4;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(
+      x + Math.cos(turn) * long * 0.5,
+      y + Math.sin(turn) * long * 0.5,
+      x + Math.cos(turn + bend) * long,
+      y + Math.sin(turn + bend) * long,
+    );
+    g.stroke();
   }
+  return blank;
 }
 
 // Draws text with tighter letter spacing while keeping the font's own kerning.
@@ -244,13 +290,13 @@ export function makePaperTexture(print?: Print, maxAnisotropy = 8) {
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext("2d")!;
-  drawGrid(g);
+  g.drawImage(graphPaper(), 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;
   if (print) {
     fontsReady().then(() => {
-      drawGrid(g);
+      g.drawImage(graphPaper(), 0, 0);
       drawPrint(g, print);
       tex.needsUpdate = true;
       wake();

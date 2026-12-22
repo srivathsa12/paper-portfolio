@@ -9,7 +9,9 @@
   --pen: #2445db; /* blue ballpoint: the one accent */
   --pen-soft: rgba(36, 69, 219, 0.1);
   --grid-minor: rgba(58, 96, 176, 0.11);
-  --grid-major: rgba(58, 96, 176, 0.22);
+  --grid-major: rgba(58, 96, 176, 0.21);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.27  0 0 0 0 0.2  0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibre: url("/paper/fibre.webp"); /* fibres and worn specks, see-through (scripts/make-fibre.py) */
   --rule: rgba(18, 19, 23, 0.12);
 
   /* the desk at night (home hero) */
@@ -66,7 +68,7 @@ body {
   letter-spacing: -0.006em;
   background-color: var(--paper);
   /* a very faint paper grain, so the page feels like a surface, not a screen */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.27  0 0 0 0 0.2  0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -100,6 +102,53 @@ p {
 
 a {
   color: inherit;
+}
+
+/* ---------- Graph paper ----------
+   One paper stock for every sheet on the site, ruled like a real pad: a thin
+   line for each square, a heavier one every five, and a printed border with a
+   bare margin around it. The fibres lie over the ruling, so the ink looks
+   slightly uneven instead of computer-perfect.
+   The ruled area is always a whole number of squares, centred on the sheet. */
+.graph {
+  --cell: 17px;
+  isolation: isolate; /* keeps the ruling under the sheet's own content */
+  background-color: var(--paper-hi);
+  /* the fibres are painted once, with the ruling: a picture over a picture is slow to scroll */
+}
+.graph::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  margin: 14px;
+  border: 1px solid rgba(58, 96, 176, 0.34);
+  background:
+    var(--fibre) 0 0 / 256px,
+    linear-gradient(var(--grid-major) 1px, transparent 1px) 50% 50% / calc(var(--cell) * 5) calc(var(--cell) * 5),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 50% 50% / calc(var(--cell) * 5) calc(var(--cell) * 5),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px) 50% 50% / var(--cell) var(--cell),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px) 50% 50% / var(--cell) var(--cell);
+  pointer-events: none;
+}
+@supports (width: round(down, 100%, 10px)) {
+  .graph::after {
+    box-sizing: content-box;
+    margin: auto;
+    /* whole blocks of five across, whole squares down; the last pixel closes the final square */
+    width: calc(round(down, 100% - 26px, var(--cell) * 5) - 1px);
+    height: calc(round(down, 100% - 26px, var(--cell)) - 1px);
+    background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+  }
+}
+@media (max-width: 860px) {
+  .graph {
+    --cell: 14px;
+  }
+  /* small sheets can't spare the wide margin: whole squares are enough */
+  .graph::after {
+    width: calc(round(down, 100% - 22px, var(--cell)) - 1px);
+  }
 }
 
 /* ---------- The drafting frame around the whole screen ----------

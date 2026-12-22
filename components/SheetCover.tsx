@@ -70,5 +70,5 @@ export default function SheetCover() {
     });
   }, [path]);
 
-  return <div ref={el} className={s.cover} aria-hidden="true" />;
+  return <div ref={el} className={`graph ${s.cover}`} aria-hidden="true" />;
 }

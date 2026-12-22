@@ -260,7 +260,7 @@ export default function WorkStack({ head, flat = false }: { head?: React.ReactNo
                 {/* on phones the drawing sits under the name; tapping it opens the
                     project too (the name above is the link for screen readers) */}
                 <div
-                  className={s.mobileSheet}
+                  className={`graph ${s.mobileSheet}`}
                   aria-hidden="true"
                   onClick={(e) => e.currentTarget.parentElement?.querySelector("a")?.click()}
                 >
@@ -276,16 +276,16 @@ export default function WorkStack({ head, flat = false }: { head?: React.ReactNo
           <div ref={tilt} className={s.stackWrap}>
             <div ref={stack} className={s.stack}>
               <div className={s.deal} data-deal aria-hidden="true">
-                <div className={`${s.sheet} ${s.under2}`} />
+                <div className={`graph ${s.sheet} ${s.under2}`} />
               </div>
               <div className={s.deal} data-deal aria-hidden="true">
-                <div className={`${s.sheet} ${s.under1}`} />
+                <div className={`graph ${s.sheet} ${s.under1}`} />
               </div>
               <div className={s.deal} data-deal>
                 <div
                   ref={top}
                   key={p.slug}
-                  className={`${s.sheet} ${s.top}`}
+                  className={`graph ${s.sheet} ${s.top}`}
                   style={{ "--c": p.color } as React.CSSProperties}
                   onClick={(e) => open(p.slug, e)}
                 >
