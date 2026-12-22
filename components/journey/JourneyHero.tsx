@@ -9,6 +9,7 @@
 // the plain HTML hero is shown instead.
 
 import { heroP } from "@/lib/heroTime";
+import { wake } from "@/lib/wake";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -361,6 +362,7 @@ export default function JourneyHero() {
 
     const show = (p: number) => {
       progress.current = p;
+      wake(); // the desk draws only while something moves
       // once the daylight sheet has slid all the way over the 3D desk, stop drawing it
       const hidden = p > 0.86;
       if (hidden !== coveredNow.current) {
@@ -436,8 +438,9 @@ export default function JourneyHero() {
             className={s.canvas}
             flat
             shadows="variance"
-            dpr={[1, 1.75]}
-            frameloop={live && !covered ? "always" : "never"}
+            // phones have very dense screens: a little less sharpness, a lot less work
+            dpr={window.innerWidth < 700 ? [1, 1.5] : [1, 1.75]}
+            frameloop={live && !covered ? "demand" : "never"}
             // hidden too, not just paused: the browser then skips it entirely
             style={{ visibility: covered ? "hidden" : "visible" }}
             camera={{ position: [0, 6.4, 3.3], fov: 30 }}

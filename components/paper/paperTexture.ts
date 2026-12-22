@@ -5,6 +5,7 @@
 // exactly on a grid line, so the type and the paper agree.
 // ------------------------------------------------------------
 
+import { wake } from "@/lib/wake";
 import * as THREE from "three";
 import { SHEET_W, SHEET_H } from "@/lib/fold";
 
@@ -252,6 +253,7 @@ export function makePaperTexture(print?: Print, maxAnisotropy = 8) {
       drawGrid(g);
       drawPrint(g, print);
       tex.needsUpdate = true;
+      wake();
     });
   }
   return tex;

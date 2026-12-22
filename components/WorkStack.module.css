@@ -14,6 +14,19 @@
   height: calc(100svh - 76px);
 }
 
+/* laid flat: no pinning, just the list and the stack */
+.flat {
+  height: auto;
+}
+.flat .stage {
+  position: static;
+  display: block;
+  height: auto;
+}
+.flat .rail {
+  display: none;
+}
+
 /* Two columns: names on the left, the paper stack on the right */
 .work {
   display: grid;
@@ -77,7 +90,7 @@
   gap: 24px;
   /* sized to fit all six names on one screen, whatever its height */
   padding: clamp(10px, 2.3svh, 26px) 0;
-  color: #8e9097;
+  color: #82848b;
   text-decoration: none;
   transition: color var(--d-ui) var(--ease-out);
 }
@@ -246,6 +259,8 @@
     color: var(--ink);
   }
   .mobileSheet {
+    cursor: pointer;
+    touch-action: manipulation;
     display: grid;
     gap: 12px;
     margin-bottom: 28px;
@@ -257,6 +272,9 @@
     background-size: 16px 16px;
     box-shadow: 0 12px 28px -20px rgba(18, 19, 23, 0.4);
   }
+}
+.mobileSheet:active {
+  transform: scale(0.985);
 }
 @media (hover: hover) and (pointer: fine) {
   .link:hover {

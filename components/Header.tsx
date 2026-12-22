@@ -128,7 +128,7 @@ export default function Header() {
             href={isFlat ? "/" : "/flat"}
             className={styles.flat}
             aria-keyshortcuts="F"
-            aria-label={isFlat ? "Fold it back (F)" : "Lay it flat (F)"}
+            aria-label={isFlat ? "Fold it back" : "Lay it flat"}
           >
             <SheetFoldIcon className={styles.icon} folded={isFlat} />
             <span>{isFlat ? "Fold it back" : "Lay it flat"}</span>
@@ -155,6 +155,14 @@ export default function Header() {
             {s.label}
           </Link>
         ))}
+        <p className={styles.panelContact}>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          {site.links.map((l) => (
+            <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
+              {l.label}
+            </a>
+          ))}
+        </p>
         <p className={styles.panelMeta}>Bengaluru {time}</p>
       </div>
     </header>

@@ -498,6 +498,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center; /* a sticky note stays note-sized beside the tall photo */
     gap: 26px 18px;
     padding-top: 8px;
   }
@@ -524,8 +525,33 @@
   .ticket {
     width: 100%;
   }
+  /* the plane and the wind stay on big screens; here the cards simply lie in a
+     staggered column, wide enough to read */
+  .flightHead .flightHint {
+    display: none;
+  }
+  .scatter {
+    height: auto;
+    cursor: default;
+  }
   .cardList {
-    grid-template-columns: 1fr;
+    display: grid;
+    gap: 20px;
+    height: auto;
+  }
+  .card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: min(88%, 400px);
+    transform: rotate(calc(var(--r) * 0.35));
+  }
+  .card:nth-child(even) {
+    justify-self: end;
+  }
+  .stamp {
+    opacity: 0.85;
+    transform: rotate(-12deg);
   }
   .flight {
     height: auto;

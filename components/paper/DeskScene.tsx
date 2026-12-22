@@ -3,14 +3,15 @@
 // The desk at night: one warm lamp, a dark desk, a blue-capped ballpoint pen,
 // and the printed sheet of graph paper that folds into a plane.
 
-import { useFrame } from "@react-three/fiber";
-import { useRef, useState, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
 import { IdCard, PaperStack, PenLink, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
 import { takeShadowsDirty } from "@/lib/shadows";
+import { isAwake, onWake, wake } from "@/lib/wake";
 
 // Two looks for the same desk. The home page picks one from the time in Bengaluru.
 const LOOKS = {
@@ -117,12 +118,38 @@ function ShadowSync() {
   return null;
 }
 
+// Draws the next frame only while the desk is awake (see lib/wake), so a visitor
+// who is just reading the sheet isn't keeping their graphics card busy.
+function DrawWhenNeeded() {
+  const invalidate = useThree((s) => s.invalidate);
+  const frameloop = useThree((s) => s.frameloop);
+  useEffect(() => {
+    const off = onWake(() => invalidate());
+    window.addEventListener("pointermove", wake, { passive: true }); // the camera drifts towards the mouse
+    window.addEventListener("resize", wake);
+    return () => {
+      off();
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("resize", wake);
+    };
+  }, [invalidate]);
+  // on arrival, and when the desk comes back into view
+  useEffect(() => {
+    if (frameloop !== "never") wake();
+  }, [frameloop]);
+  useFrame(() => {
+    if (isAwake()) invalidate();
+  });
+  return null;
+}
+
 // Keeps the camera framing the sheet on any screen shape, with a slight
 // drift towards the mouse so the desk feels real.
 function CameraRig({ progress }: { progress: RefObject<number> }) {
   const target = new THREE.Vector3(0.1, 0, 0.3);
   const phoneTarget = new THREE.Vector3(-0.3, 0, 0.3); // on phones, centre the sheet itself
-  useFrame(({ camera, size, pointer, scene }, delta) => {
+  useFrame(({ camera, size, pointer, scene }, elapsed) => {
+    const delta = Math.min(elapsed, 1 / 30); // after a rest the first gap is long: don't jump
     const aspect = size.width / size.height;
     // once folding starts, the camera pans so the paper moves right and the
     // words of the fold story have the left half of the screen
@@ -212,6 +239,7 @@ export default function DeskScene({
       <PaperPlane progress={progress} print={print} pose="desk" />
       {/* last, so it sees everything that moved this frame */}
       <ShadowSync />
+      <DrawWhenNeeded />
     </>
   );
 }

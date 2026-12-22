@@ -177,3 +177,9 @@
     transform: none;
   }
 }
+.liveNote {
+  max-width: 46ch;
+  margin-top: 4px;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}

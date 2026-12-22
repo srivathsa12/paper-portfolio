@@ -12,6 +12,7 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { fonts, fontsReady } from "./paperTexture";
+import { wake } from "@/lib/wake";
 import { scrollToId } from "@/lib/scrollTo";
 import { markShadows } from "@/lib/shadows";
 import { site } from "@/content/site";
@@ -93,6 +94,7 @@ function makeCardTexture() {
   Promise.all([fontsReady(), photo.decode().catch(() => undefined)]).then(() => {
     drawCard(g, photo.complete && photo.naturalWidth ? photo : undefined);
     tex.needsUpdate = true;
+    wake();
   });
   return tex;
 }
@@ -147,6 +149,7 @@ function makeStackTexture() {
   fontsReady().then(() => {
     draw();
     tex.needsUpdate = true;
+    wake();
   });
   return tex;
 }
@@ -172,7 +175,8 @@ function Pickable({
   const group = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
 
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera, size }, elapsed) => {
+    const delta = Math.min(elapsed, 1 / 30); // the desk rests between moves: don't jump after a long gap
     const g = group.current;
     if (!g) return;
     if (hover && labelEl) {
@@ -316,6 +320,7 @@ function makeStickyTexture() {
   fontsReady().then(() => {
     draw();
     tex.needsUpdate = true;
+    wake();
   });
   return tex;
 }

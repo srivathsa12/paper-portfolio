@@ -16,6 +16,7 @@ export type Project = {
   details: string[]; // short points for the project page
   tools: string[];
   live?: string;
+  liveNote?: string; // anything a visitor needs before opening it
   repo?: string;
 };
 
@@ -38,6 +39,8 @@ export const projects: Project[] = [
       "View code turns any request into a ready-to-run curl command and Python script.",
     ],
     tools: ["HTML", "CSS", "JavaScript", "Groq API", "Vercel"],
+    live: "https://llm-playground-puce-nine.vercel.app",
+    liveNote: "It makes real calls, so it asks for your own Groq API key.",
     repo: "https://github.com/srivathsa12/llm-playground",
   },
   {
@@ -58,6 +61,7 @@ export const projects: Project[] = [
       "One file, no build step, no backend and no API keys.",
     ],
     tools: ["JavaScript", "transformers.js", "Plotly.js", "GitHub Pages"],
+    live: "https://llm-pipeline-explorer-bice.vercel.app",
     repo: "https://github.com/srivathsa12/llm-pipeline-explorer",
   },
   {

@@ -182,7 +182,7 @@
 }
 .message::placeholder,
 .name::placeholder {
-  color: rgba(36, 69, 219, 0.38);
+  color: rgba(36, 69, 219, 0.72);
 }
 .message:focus-visible,
 .name:focus-visible {
@@ -437,5 +437,18 @@
   .stamp svg {
     width: 24px;
     height: 24px;
+  }
+}
+
+/* fingers need more room than a mouse */
+@media (pointer: coarse) {
+  .email {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .copy,
+  .name {
+    min-height: 44px;
   }
 }

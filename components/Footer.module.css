@@ -100,3 +100,12 @@
     border-bottom: 1px solid rgba(18, 19, 23, 0.22);
   }
 }
+
+/* fingers need more room than a mouse */
+@media (pointer: coarse) {
+  .cell a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

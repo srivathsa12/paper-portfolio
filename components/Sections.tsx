@@ -19,6 +19,22 @@ export function Hero({ compact = false }: { compact?: boolean }) {
           {site.name}
         </h1>
         <p className={s.tagline}>{site.tagline}</p>
+        {/* the quick view: who, and how to reach him, without scrolling */}
+        {compact && (
+          <>
+            <p className={s.facts}>{site.introMeta}</p>
+            <p className={s.reach}>
+              <a className="pen-link" href={`mailto:${site.email}`}>
+                {site.email}
+              </a>
+              {site.links.map((l) => (
+                <a key={l.href} className="pen-link" href={l.href} target="_blank" rel="noreferrer">
+                  {l.label}
+                </a>
+              ))}
+            </p>
+          </>
+        )}
         {!compact && (
           <p className={s.hint} aria-hidden="true">
             Scroll to fold
@@ -39,11 +55,12 @@ export function Intro() {
   );
 }
 
-export function Work() {
+export function Work({ flat = false }: { flat?: boolean }) {
   return (
     <section id="work" className={s.work} data-layer aria-labelledby="work-title" data-scene="stack">
       <div className="wrap">
         <WorkStack
+          flat={flat}
           head={
             <div className={s.head}>
               <h2 id="work-title" data-reveal>

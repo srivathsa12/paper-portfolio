@@ -8,6 +8,8 @@
 // The tour plane rides a dotted rail between the names and the stack, pointing
 // at the project you're on, and glides down to the next one just before its
 // sheet is laid on top. On phones every project is shown as its own sheet.
+// Laid flat, nothing is pinned: it's a plain list, and pointing at a name (or
+// tabbing to it) puts its sheet on top.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,7 +22,7 @@ import LiveSheet from "./live/LiveSheet";
 import { openSheet } from "./SheetCover";
 import s from "./WorkStack.module.css";
 
-export default function WorkStack({ head }: { head?: React.ReactNode }) {
+export default function WorkStack({ head, flat = false }: { head?: React.ReactNode; flat?: boolean }) {
   const [active, setActive] = useState(0);
   const list = useRef<HTMLOListElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -63,6 +65,9 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
   const open = (slug: string, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return; // new-tab clicks work as normal
     const href = `/work/${slug}`;
+    // drop "#work" from the address we're leaving: with it, the Back button would
+    // jump to the top of the section instead of the project you were on
+    if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname);
     const from = top.current;
     if (!from || from.offsetParent === null) return; // phones: plain link
     e?.preventDefault();
@@ -75,7 +80,7 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
   useEffect(() => {
     const el = track.current;
     const rows = list.current?.querySelectorAll<HTMLElement>("[data-row]");
-    if (!el || !rows) return;
+    if (!el || !rows || flat) return;
     const pinned = window.matchMedia("(min-width: 861px)");
     let watch: IntersectionObserver | null = null;
     let st: ScrollTrigger | null = null;
@@ -113,12 +118,12 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
       watch?.disconnect();
       st?.kill();
     };
-  }, []);
+  }, [flat]);
 
   // Tabbing to a name scrolls to that project's stretch (computer only).
   const goTo = (i: number) => {
     const el = track.current;
-    if (!el || !window.matchMedia("(min-width: 861px)").matches)
+    if (!el || flat || !window.matchMedia("(min-width: 861px)").matches)
       return setActive(i);
     const range = el.offsetHeight - (window.innerHeight - 76);
     const top = el.getBoundingClientRect().top + window.scrollY - 76;
@@ -219,7 +224,7 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
   return (
     <div
       ref={track}
-      className={s.track}
+      className={flat ? `${s.track} ${s.flat}` : s.track}
       data-work-track
       style={{ "--n": projects.length } as React.CSSProperties}
     >
@@ -240,6 +245,7 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
                 data-row={i}
                 className={s.row}
                 data-active={i === active || undefined}
+                onPointerEnter={flat ? (e) => e.pointerType === "mouse" && setActive(i) : undefined}
                 style={{ "--c": item.color } as React.CSSProperties}
               >
                 <Link
@@ -251,8 +257,13 @@ export default function WorkStack({ head }: { head?: React.ReactNode }) {
                   <span className={s.title}>{item.title}</span>
                   <span className={s.kind}>{item.kind}</span>
                 </Link>
-                {/* on phones the drawing sits under the name */}
-                <div className={s.mobileSheet} aria-hidden="true">
+                {/* on phones the drawing sits under the name; tapping it opens the
+                    project too (the name above is the link for screen readers) */}
+                <div
+                  className={s.mobileSheet}
+                  aria-hidden="true"
+                  onClick={(e) => e.currentTarget.parentElement?.querySelector("a")?.click()}
+                >
                   <ProjectArt slug={item.slug} className={s.art} />
                   <p className={s.short}>{item.short}</p>
                 </div>

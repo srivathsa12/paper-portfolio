@@ -12,7 +12,7 @@ export default function Flat() {
   return (
     <>
       <Hero compact />
-      <Work />
+      <Work flat />
       <About />
       <Letter />
     </>
