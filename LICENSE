@@ -1,29 +1,21 @@
-Copyright (c) 2026 Srivathsa Sherla. All rights reserved.
+MIT License
 
-This repository holds the source code, design, writing, drawings and photographs
-of the personal portfolio website of Srivathsa Sherla ("the Work").
+Copyright (c) 2026 Srivathsa Sherla
 
-The Work is public so that people can view it and learn from it. It is not open
-source, and no license to use it is given except as written below.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-You may:
-  - visit the website and link to it;
-  - read the source code, and learn from the ideas and techniques in it;
-  - quote short parts of it, with credit and a link to the original.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Without written permission from Srivathsa Sherla, you may not:
-  - copy, republish or redistribute the Work, or a substantial part of it;
-  - use it, changed or unchanged, as your own portfolio, website or template;
-  - sell it, or include it in something that is sold;
-  - use the name, photographs, writing or personal details in it.
-
-Nothing here limits rights you have by law (such as fair dealing), or the rights
-GitHub's Terms of Service give its users to view and fork public repositories.
-
-Material made by others is not covered by this notice and stays under its own
-terms. See THIRD-PARTY-NOTICES.md.
-
-THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHOR IS NOT
-LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM IT OR ITS USE.
-
-To ask for permission: sherlasrivathsa12@gmail.com
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
