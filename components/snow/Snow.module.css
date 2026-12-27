@@ -1,0 +1,269 @@
+/* ---------- the falling snow ---------- */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 43; /* over the page, under the plane and the top bar */
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sky[data-on] {
+  display: block;
+}
+
+/* ---------- the one hanging in the margin ---------- */
+.hanging {
+  position: fixed;
+  z-index: 46;
+  top: 11px;
+  right: calc((100vw - var(--wrap)) / 4 + 12px);
+  display: grid;
+  justify-items: center;
+  width: 96px;
+  margin-right: -48px;
+  padding: 92px 0 6px; /* the thread */
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) 50% 0 / 1px 96px no-repeat;
+  color: rgba(18, 19, 23, 0.4);
+  cursor: pointer;
+  transform-origin: 50% 0;
+  animation: hang 2.6s var(--ease-out) both;
+}
+.hanging img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  transition: transform 0.6s var(--ease-out);
+}
+.hanging span {
+  max-width: 82px;
+  margin-top: 2px;
+  font-size: 18px;
+  line-height: 1.05;
+  color: var(--pen);
+}
+:global(html[data-surface="dark"]) .hanging {
+  color: rgba(238, 234, 225, 0.4);
+}
+:global(html[data-surface="dark"]) .hanging span {
+  color: #b4c0ff;
+}
+/* let down on its thread, once, and it swings itself still */
+@keyframes hang {
+  0% {
+    transform: translateY(-240px) rotate(0);
+  }
+  30% {
+    transform: translateY(0) rotate(7deg);
+  }
+  48% {
+    transform: rotate(-5deg);
+  }
+  66% {
+    transform: rotate(3deg);
+  }
+  84% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .hanging:hover img {
+    transform: rotate(60deg);
+  }
+}
+.hanging:focus-visible {
+  outline-offset: -4px;
+}
+.hanging:active img {
+  transform: scale(0.94);
+}
+/* no margin to hang it in: it only shows up to stop the snow */
+@media (max-width: 1319px) {
+  .hanging {
+    display: none;
+  }
+  .hanging[data-snowing] {
+    top: auto;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    min-height: 48px;
+    margin: 0;
+    padding: 4px 18px 4px 8px;
+    border: 1px solid rgba(18, 19, 23, 0.16);
+    border-radius: 10px;
+    background: var(--paper-hi);
+    animation: none;
+  }
+  .hanging[data-snowing] img {
+    width: 36px;
+    height: 36px;
+  }
+  .hanging[data-snowing] span {
+    max-width: none;
+    margin: 0;
+    color: var(--pen);
+  }
+}
+
+/* ---------- the cutting mat ---------- */
+.maker {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 14px;
+  background: var(--mat);
+  color: #fff;
+  box-shadow:
+    0 2px 6px rgba(18, 19, 23, 0.2),
+    0 30px 80px rgba(18, 19, 23, 0.35);
+}
+.maker[open] {
+  animation: laid 0.45s var(--ease-out);
+}
+.maker::backdrop {
+  background: rgba(18, 19, 23, 0.45);
+}
+@keyframes laid {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotate(-1deg);
+  }
+}
+.mat {
+  --mat-line: rgba(255, 255, 255, 0.07);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 32px;
+  padding: 36px 36px 36px 44px;
+  background:
+    linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0 / 28px 28px;
+}
+.words h2 {
+  font-size: clamp(34px, 1rem + 2.6vw, 52px);
+}
+.words p {
+  margin-top: 16px;
+  max-width: 30ch;
+}
+.words .note {
+  min-height: 2.5em;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--sticky);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.buttons button {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast),
+    border-color var(--d-fast),
+    opacity var(--d-fast);
+}
+.buttons button:active {
+  transform: translateY(1px);
+}
+.main {
+  border: 1px solid transparent;
+  background: #fff;
+  color: var(--mat-deep);
+}
+.main:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.quiet {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: none;
+  color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .main:not(:disabled):hover {
+    background: var(--sticky);
+  }
+  .quiet:hover {
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.maker :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.table {
+  display: block;
+  justify-self: center;
+  width: min(100%, 62dvh);
+  aspect-ratio: 1;
+  cursor: crosshair;
+  touch-action: none; /* a finger cuts here, it doesn't scroll */
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+}
+.table[data-open] {
+  cursor: default;
+}
+@media (max-width: 720px) {
+  .mat {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 24px 20px;
+  }
+  .table {
+    order: -1;
+    width: min(100%, 44dvh);
+  }
+  .words p {
+    margin-top: 8px;
+  }
+  .words .note {
+    min-height: 1.3em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hanging,
+  .maker[open] {
+    animation: none;
+  }
+  .hanging img {
+    transition: none;
+  }
+}

@@ -453,7 +453,12 @@ export default function TourPlane() {
     const onDoodle = (e: Event) => {
       const drawn = (e as CustomEvent<{ x: number; y: number }[]>).detail;
       const stampEl = q("[data-tour-stamp]");
-      if (doodle || sent || !stampEl || drawn.length < 2) return;
+      if (doodle) return;
+      if (sent || !stampEl || drawn.length < 2) {
+        // it can't fly this one: say so, or the ink would stay on the page
+        window.dispatchEvent(new Event("tour:doodle-done"));
+        return;
+      }
       const c = centre(stampEl);
       const home: Pt = { x: c.x - 6 + window.scrollX, y: c.y - 4 + window.scrollY, h: 0 };
       // thin the hand-drawn points out (the curve smooths between them)
