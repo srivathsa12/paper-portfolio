@@ -2,9 +2,9 @@
 
 My portfolio, built as a sheet of graph paper on a desk. Scroll, and the sheet folds itself into a plane and flies you through my work. The last stop is a letter you can write to me.
 
-**[Visit the site](https://srivathsa-sherla-portfolio.vercel.app)** · [Flat version](https://srivathsa-sherla-portfolio.vercel.app/flat) · [How the fold works](#how-the-fold-works) · [Run it locally](#run-it-locally)
+**[Visit the site](https://srivathsa.is-a.dev)** · [Flat version](https://srivathsa.is-a.dev/flat) · [How the fold works](#how-the-fold-works) · [Run it locally](#run-it-locally)
 
-[![The home page: a sheet of graph paper with my name on it, next to a notebook, a pen and an ID card](docs/preview.jpg)](https://srivathsa-sherla-portfolio.vercel.app)
+[![The home page: a sheet of graph paper with my name on it, next to a notebook, a pen and an ID card](docs/preview.jpg)](https://srivathsa.is-a.dev)
 
 ## Things to try
 
@@ -65,4 +65,4 @@ To add a project, copy an entry in `content/projects.ts` and put a 1440 × 900 s
 
 ## License
 
-© 2026 Srivathsa Sherla. All rights reserved. Read the code and learn from it, but please don't reuse the site as your own. See [LICENSE](LICENSE) for the full terms and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for work by others.
+The code is under the [MIT License](LICENSE). My name, photos and writing are not included, so please swap in your own. Fonts and artwork by others keep their own terms, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
