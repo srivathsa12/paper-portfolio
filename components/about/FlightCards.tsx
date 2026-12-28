@@ -20,6 +20,7 @@
 import { useEffect, useRef } from "react";
 import type { FlightReport } from "@/components/tour/TourPlane";
 import { site } from "@/content/site";
+import SnowCap from "@/components/snow/SnowCap";
 import a from "./About.module.css";
 
 const COLORS = ["var(--sticky)", "var(--sky)", "var(--tangerine)", "var(--sticky-mint)", "var(--sticky-pink)"];
@@ -395,6 +396,7 @@ export default function FlightCards() {
                 data-pass={at.pass}
                 style={{ "--c": COLORS[i % COLORS.length], "--r": `${at.r}deg`, "--x": `${at.x}%`, "--y": `${at.y}px` } as React.CSSProperties}
               >
+                <SnowCap depth={13} />
                 <p className={`pen ${a.cardWhen}`}>{m.when}</p>
                 <h4 className={a.cardTitle}>{m.title}</h4>
                 <p className={a.cardText}>{m.text}</p>

@@ -20,6 +20,7 @@ import { projects } from "@/content/projects";
 import ProjectArt from "./ProjectArt";
 import LiveSheet from "./live/LiveSheet";
 import { openSheet } from "./SheetCover";
+import SnowCap from "./snow/SnowCap";
 import s from "./WorkStack.module.css";
 
 export default function WorkStack({ head, flat = false }: { head?: React.ReactNode; flat?: boolean }) {
@@ -264,6 +265,7 @@ export default function WorkStack({ head, flat = false }: { head?: React.ReactNo
                   aria-hidden="true"
                   onClick={(e) => e.currentTarget.parentElement?.querySelector("a")?.click()}
                 >
+                  <SnowCap depth={16} />
                   <ProjectArt slug={item.slug} className={s.art} />
                   <p className={s.short}>{item.short}</p>
                 </div>
@@ -289,6 +291,7 @@ export default function WorkStack({ head, flat = false }: { head?: React.ReactNo
                   style={{ "--c": p.color } as React.CSSProperties}
                   onClick={(e) => open(p.slug, e)}
                 >
+                  <SnowCap depth={24} />
                   <p className={s.sheetKind} aria-hidden="true">
                     {p.kind}, {p.year}
                   </p>

@@ -275,7 +275,7 @@ export function IdCard({ progress }: { progress: RefObject<number> }) {
   const [map] = useState(makeCardTexture);
   return (
     <Pickable label="about me" target="about" position={[-2.28, 0.012, 0.75]} rotation={0.16} labelAt={[0, 0.3, -0.9]} progress={progress}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow userData={{ snow: "edges" }}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <planeGeometry args={[0.8, 1.25]} />
         <meshStandardMaterial map={map} roughness={0.5} transparent alphaTest={0.5} side={THREE.DoubleSide} />
       </mesh>
@@ -322,7 +322,7 @@ export function Notebook({ progress }: { progress: RefObject<number> }) {
           <meshStandardMaterial color={TABS[i % TABS.length]} roughness={0.8} />
         </mesh>
       ))}
-      <mesh geometry={board} position={[0, 0.082, 0]} castShadow receiveShadow userData={{ snow: "edges" }}>
+      <mesh geometry={board} position={[0, 0.082, 0]} castShadow receiveShadow>
         <meshStandardMaterial map={map} roughness={0.8} />
       </mesh>
     </Pickable>
@@ -399,7 +399,7 @@ export function TipSticky({ progress }: { progress: RefObject<number> }) {
   });
   return (
     <group ref={group} position={[2.45, 0.006, 1.45]} rotation={[0, 0.14, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow userData={{ snow: "edges" }}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <planeGeometry args={[0.72, 0.72]} />
         <meshStandardMaterial map={map} roughness={0.8} />
       </mesh>

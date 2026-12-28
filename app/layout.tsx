@@ -5,6 +5,7 @@ import Frame from "@/components/Frame";
 import Footer from "@/components/Footer";
 import SheetCover from "@/components/SheetCover";
 import Creases from "@/components/Creases";
+import Weather from "@/components/snow/Weather";
 import { site } from "@/content/site";
 import { siteUrl } from "@/lib/siteUrl";
 import "./globals.css";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <SheetCover />
         <Creases />
+        <Weather />
       </body>
     </html>
   );

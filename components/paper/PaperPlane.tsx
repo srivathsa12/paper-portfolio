@@ -136,10 +136,10 @@ export default function PaperPlane({
   return (
     <group ref={group}>
       {/* front of the sheet (printed) and back of the sheet (plain grid) */}
-      <mesh ref={mesh} geometry={sheet.geometry} castShadow userData={{ snow: "sheet" }}>
-        <meshStandardMaterial map={sheet.front} bumpMap={sheet.fiber} bumpScale={0.35} side={THREE.FrontSide} roughness={0.92} metalness={0} />
+      <mesh ref={mesh} geometry={sheet.geometry} castShadow>
+        <meshStandardMaterial map={sheet.front} bumpMap={sheet.fiber} bumpScale={0.35} side={THREE.FrontSide} shadowSide={THREE.DoubleSide} roughness={0.92} metalness={0} />
       </mesh>
-      <mesh geometry={sheet.geometry} castShadow userData={{ snow: "sheet" }}>
+      <mesh geometry={sheet.geometry}>
         <meshStandardMaterial map={sheet.back} bumpMap={sheet.fiber} bumpScale={0.35} side={THREE.BackSide} roughness={0.92} metalness={0} />
       </mesh>
     </group>

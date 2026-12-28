@@ -1,6 +1,7 @@
 // One page per project. The words come from content/projects.ts,
 // the drawing from components/ProjectArt.tsx.
 
+import SnowCap from "@/components/snow/SnowCap";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,6 +62,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
             {project.live && project.liveNote && <p className={s.liveNote}>{project.liveNote}</p>}
           </div>
           <div className={`graph ${s.sheet}`}>
+            <SnowCap depth={20} />
             <ScreenReveal slug={project.slug} title={project.title} className={s.art} priority />
           </div>
         </header>

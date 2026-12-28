@@ -7,11 +7,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
-import DeskSnow from "./DeskSnow";
 import { IdCard, Notebook, PenLink, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
-import { isWinter } from "@/lib/season";
+import { deskView } from "@/lib/deskView";
 import { takeShadowsDirty } from "@/lib/shadows";
 import { isAwake, onWake, wake } from "@/lib/wake";
 
@@ -120,6 +119,38 @@ function ShadowSync() {
   return null;
 }
 
+// The snow is drawn on its own, over the desk: pass it the camera (see lib/deskView).
+function TellTheSnow({ progress, night }: { progress: RefObject<number>; night: boolean }) {
+  const [m] = useState(() => new THREE.Matrix4());
+  useFrame(({ camera }) => {
+    camera.updateMatrixWorld();
+    m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert().toArray(deskView.back);
+    deskView.p = progress.current ?? 0;
+    deskView.night = night;
+    deskView.drawn?.();
+  });
+  return null;
+}
+
+// Keeps it smooth on slower graphics: when frames keep arriving late, the desk is
+// drawn a little less sharp until they arrive on time again.
+function KeepUp() {
+  const setDpr = useThree((s) => s.setDpr);
+  const seen = useRef({ late: 0, dpr: 0 });
+  useFrame(({ viewport }, delta) => {
+    const s = seen.current;
+    if (delta > 0.12) return; // it was resting
+    s.late = Math.max(0, s.late + (delta > 0.022 ? 1 : -1.5));
+    if (s.late < 24) return;
+    s.late = 0;
+    s.dpr = s.dpr || viewport.dpr;
+    if (s.dpr <= 1) return;
+    s.dpr = Math.max(1, s.dpr - 0.25);
+    setDpr(s.dpr);
+  });
+  return null;
+}
+
 // Draws the next frame only while the desk is awake (see lib/wake), so a visitor
 // who is just reading the sheet isn't keeping their graphics card busy.
 function DrawWhenNeeded() {
@@ -184,7 +215,6 @@ export default function DeskScene({
 }) {
   const look = LOOKS[time];
   const [desk] = useState(() => makeDeskTexture(look.desk, look.fleck));
-  const [winter] = useState(isWinter);
   const [lampTarget] = useState(() => {
     const o = new THREE.Object3D();
     o.position.set(-0.2, 0, 0.2);
@@ -196,6 +226,7 @@ export default function DeskScene({
       <color attach="background" args={[look.sky]} />
       <fog attach="fog" args={[look.sky, 7, 13]} />
       <CameraRig progress={progress} />
+      <TellTheSnow progress={progress} night={time === "night"} />
 
       {/* soft fill so shadows are never pure black */}
       <hemisphereLight args={[look.fill, "#0d0c10", look.hemi]} />
@@ -211,10 +242,10 @@ export default function DeskScene({
         intensity={look.lamp}
         color={look.lampColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]} // blurred anyway, and redrawn on every frame of the fold
         shadow-bias={-0.0006}
-        shadow-radius={10}
-        shadow-blurSamples={25}
+        shadow-radius={5}
+        shadow-blurSamples={14}
         shadow-intensity={look.shadow}
         // a tight range: a sheet lies a hair above the desk, and with a wide one
         // the shadow can't tell the two apart (the edges come out like a comb)
@@ -242,10 +273,10 @@ export default function DeskScene({
       <Notebook progress={progress} />
       <TipSticky progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />
-      {winter ? <DeskSnow progress={progress} time={time} /> : null}
       {/* last, so it sees everything that moved this frame */}
       <ShadowSync />
       <DrawWhenNeeded />
+      <KeepUp />
     </>
   );
 }

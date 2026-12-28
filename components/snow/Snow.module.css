@@ -1,0 +1,31 @@
+/* the weather: one see-through picture over the whole window */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 43; /* over the page, under the plane and the top bar */
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* a ridge of snow on the top edge of something (sizes match LIP and SIDE in cap.ts) */
+.cap {
+  position: absolute;
+  z-index: 3;
+  left: -7px;
+  bottom: calc(100% - 10px);
+  width: calc(100% + 14px);
+  pointer-events: none;
+}
+.floor {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+}
+.ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden; /* until the desk has drawn */
+  pointer-events: none;
+}

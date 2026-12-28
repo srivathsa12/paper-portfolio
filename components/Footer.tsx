@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { site } from "@/content/site";
 import { getProject } from "@/content/projects";
+import SnowCap from "./snow/SnowCap";
 import s from "./Footer.module.css";
 
 // A torn paper edge, drawn the same way every time.
@@ -40,6 +41,7 @@ export default function Footer() {
 
       <div className="wrap">
         <div className={s.block}>
+          <SnowCap depth={20} />
           <div className={`${s.cell} ${s.title}`}>
             <span className={s.label}>Title</span>
             <span className={s.big}>Portfolio of {site.name}</span>
@@ -96,6 +98,7 @@ export default function Footer() {
           </Link>
         </p>
       </div>
+      <SnowCap depth={34} floor />
     </footer>
   );
 }

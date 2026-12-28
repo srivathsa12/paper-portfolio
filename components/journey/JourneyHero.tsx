@@ -13,6 +13,7 @@ import { wake } from "@/lib/wake";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import DeskSnow from "@/components/snow/DeskSnow";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import DeskScene from "@/components/paper/DeskScene";
 import { setDeskLabel } from "@/components/paper/DeskObjects";
@@ -474,6 +475,7 @@ export default function JourneyHero() {
         ) : (
           <div className={s.night} />
         )}
+        {mode === "3d" && <DeskSnow shown={live && !covered} />}
         <span ref={setDeskLabel} className="desk-label" aria-hidden="true" />
         {mode === "3d" && <FoldStory />}
         <div

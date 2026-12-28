@@ -15,6 +15,7 @@ import { site } from "@/content/site";
 import s from "./ContactLetter.module.css";
 import { DoodleHint } from "./tour/RouteDoodle";
 import { keep, kept } from "@/lib/keep";
+import SnowCap from "./snow/SnowCap";
 
 type State = "writing" | "sent";
 
@@ -213,6 +214,7 @@ export default function ContactLetter() {
 
             {/* the letter, standing up out of the envelope */}
             <div ref={letter} className={s.letter}>
+              <SnowCap depth={22} />
               <p className={`pen ${s.dear}`}>Dear {site.shortName},</p>
               <label className="sr-only" htmlFor="message">
                 Your message

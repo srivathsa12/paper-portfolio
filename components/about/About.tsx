@@ -6,6 +6,7 @@ import Image from "next/image";
 import { site } from "@/content/site";
 import DeskBoard from "./DeskBoard";
 import FlightCards from "./FlightCards";
+import SnowCap from "@/components/snow/SnowCap";
 import a from "./About.module.css";
 
 export default function About() {
@@ -24,6 +25,7 @@ export default function About() {
         <DeskBoard className={a.board}>
           {/* the note: who I am, with the important bits highlighted */}
           <article className={`${a.item} ${a.note}`} data-drag style={pos(0, 2, -1.5)}>
+            <SnowCap depth={20} />
             <p className={`pen ${a.noteHello}`}>hello!</p>
             <p>
               I&rsquo;m Srivathsa, a first-year student in Bengaluru who <mark data-swipe>learns by building</mark>.
@@ -40,6 +42,7 @@ export default function About() {
 
           {/* a polaroid */}
           <figure className={`${a.item} ${a.polaroid}`} data-drag style={pos(40, 3, -4)}>
+            <SnowCap depth={15} />
             <span className={a.tape} aria-hidden="true" />
             <Image src="/me/about-photo.webp" alt={`${site.name} in the college common room`} width={480} height={600} sizes="240px" />
             <figcaption className="pen">college, 2026</figcaption>
@@ -47,17 +50,21 @@ export default function About() {
 
           {/* sticky notes */}
           <p className={`${a.item} ${a.sticky} ${a.yellow}`} data-drag style={pos(83, 6, 4)}>
+            <SnowCap depth={12} />
             From <b>Hyderabad</b>, living in <b>Bengaluru</b>
           </p>
           <p className={`${a.item} ${a.sticky} ${a.pink}`} data-drag style={pos(64, 8, -6)}>
+            <SnowCap depth={12} />
             Studying <b>CS, AI &amp; ML</b> at Newton School of Technology
           </p>
           <p className={`${a.item} ${a.sticky} ${a.mint}`} data-drag style={pos(84, 46, 7)}>
+            <SnowCap depth={12} />
             Member of the college <b>AI &amp; ML club</b>
           </p>
 
           {/* the next trip */}
           <div className={`${a.item} ${a.ticket}`} data-drag style={pos(58, 70, -3)}>
+            <SnowCap depth={14} />
             <div className={a.ticketMain}>
               <span className={a.ticketSmall}>Admit one team</span>
               <strong>GOA BUILDATHON 27</strong>
@@ -77,6 +84,7 @@ export default function About() {
 
           {/* what I'm learning now */}
           <div className={`${a.item} ${a.pad}`} data-drag style={pos(3, 64, 2)}>
+            <SnowCap depth={15} />
             <p className={a.padTitle}>Learning now</p>
             <ul>
               {site.learning.map((l) => (
