@@ -168,7 +168,7 @@ float snowDeep(vec2 p) {
     normal = normalize(mix(normal, normalize((viewMatrix * vec4(lie, 0.0)).xyz), snowCover));
     float bank = smoothstep(0.445, 0.6, body);
     // at night the far side of the desk falls out of the lamp's light (and the menu stays readable)
-    float dusk = 1.0 - uNight * 0.84 * smoothstep(-0.95, -1.6, p.y);
+    float dusk = 1.0 - uNight * 0.93 * smoothstep(-0.9, -1.55, p.y);
     vec3 snow = uTint * mix(vec3(0.8, 0.85, 0.96), vec3(1.0), bank) * dusk;
     diffuseColor.rgb = mix(diffuseColor.rgb, snow, snowCover);
     snowGlow = snow * snowCover * mix(0.16, 0.035, uNight);
