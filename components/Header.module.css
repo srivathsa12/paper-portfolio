@@ -250,19 +250,6 @@ html[data-surface="dark"] .sun {
   font-size: 16px;
   color: var(--pen);
 }
-.panelSnow {
-  display: block;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 16px;
-  color: var(--pen);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 .panelMeta {
   margin-top: 16px;
   font-size: 14px;

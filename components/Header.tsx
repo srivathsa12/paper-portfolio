@@ -12,7 +12,6 @@ import { useEffect, useState } from "react";
 import { site } from "@/content/site";
 import { PlaneMark, SheetFoldIcon, DaytimeIcon, MenuToggleIcon } from "./Icons";
 import { bengaluruHour } from "@/lib/daytime";
-import { SnowButton } from "./snow/Snow";
 import styles from "./Header.module.css";
 
 const SECTIONS = [
@@ -90,7 +89,7 @@ export default function Header() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
       const target = e.target as HTMLElement;
-      if (target.closest("input, textarea, [contenteditable], dialog")) return;
+      if (target.closest("input, textarea, [contenteditable]")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "f" || e.key === "F") router.push(isFlat ? "/" : "/flat");
     };
@@ -164,7 +163,6 @@ export default function Header() {
             </a>
           ))}
         </p>
-        <SnowButton className={styles.panelSnow} onOpen={() => setOpen(false)} />
         <p className={styles.panelMeta}>Bengaluru {time}</p>
       </div>
     </header>

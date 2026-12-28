@@ -7,9 +7,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import PaperPlane, { type Print } from "./PaperPlane";
+import DeskSnow from "./DeskSnow";
 import { IdCard, Notebook, PenLink, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
+import { isWinter } from "@/lib/season";
 import { takeShadowsDirty } from "@/lib/shadows";
 import { isAwake, onWake, wake } from "@/lib/wake";
 
@@ -182,6 +184,7 @@ export default function DeskScene({
 }) {
   const look = LOOKS[time];
   const [desk] = useState(() => makeDeskTexture(look.desk, look.fleck));
+  const [winter] = useState(isWinter);
   const [lampTarget] = useState(() => {
     const o = new THREE.Object3D();
     o.position.set(-0.2, 0, 0.2);
@@ -239,6 +242,7 @@ export default function DeskScene({
       <Notebook progress={progress} />
       <TipSticky progress={progress} />
       <PaperPlane progress={progress} print={print} pose="desk" />
+      {winter ? <DeskSnow progress={progress} time={time} /> : null}
       {/* last, so it sees everything that moved this frame */}
       <ShadowSync />
       <DrawWhenNeeded />

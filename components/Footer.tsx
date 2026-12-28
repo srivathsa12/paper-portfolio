@@ -8,7 +8,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { site } from "@/content/site";
 import { getProject } from "@/content/projects";
-import { SnowButton } from "./snow/Snow";
 import s from "./Footer.module.css";
 
 // A torn paper edge, drawn the same way every time.
@@ -92,7 +91,6 @@ export default function Footer() {
         <p className={s.base}>
           <span className="pen">thanks for reading all the way down</span>
           <small className={s.copyright}>{site.copyright}</small>
-          <SnowButton className={`pen-link ${s.snow}`} />
           <Link href="#main" className={`pen-link ${s.top}`}>
             Back to the top
           </Link>

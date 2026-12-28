@@ -78,22 +78,6 @@
   font-size: 14px;
   color: var(--ink-2);
 }
-/* wide screens have the hanging snowflake instead */
-.snow {
-  background-color: transparent;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  font: inherit;
-  font-weight: 500;
-  color: inherit;
-  cursor: pointer;
-}
-@media (min-width: 1320px) {
-  .snow {
-    display: none;
-  }
-}
 .top {
   display: inline-flex;
   align-items: center;
