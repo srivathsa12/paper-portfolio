@@ -1,7 +1,8 @@
 // The weather: a little snow falling over the whole window, on every page.
-// - it settles on the top edges of the sheets, cards and notes (cap.ts), and on
-//   the desk (ground.ts), and builds them up again where they've been swept
-// - the mouse is a hand: it knocks the ridges down and stirs the air
+// - it settles on the top edges of the sheets, cards and notes (cap.ts) and
+//   builds them up again where they've been swept
+// - the mouse is a hand: it knocks the ridges down, draws in the powder on the
+//   desk (ground.ts) and stirs the air
 // - scrolling moves near flakes more than far ones, so the page has depth
 //
 // It's one loop drawing small ready-made pictures, never the page or the 3D. It
@@ -56,10 +57,10 @@ const starFlake = () =>
       }
     };
     g.strokeStyle = "rgba(112,138,206,.6)";
-    g.lineWidth = 7;
+    g.lineWidth = 5;
     arms();
     g.strokeStyle = "#fff";
-    g.lineWidth = 3.6;
+    g.lineWidth = 2.4;
     arms();
   });
 
@@ -109,7 +110,7 @@ export class Sky {
     }, on);
     document.documentElement.addEventListener("pointerleave", () => {
       this.hand.x = this.hand.px = -999;
-      desk.ground?.letGo();
+      desk.ground?.lift();
     }, on);
     this.fit();
     this.wake();
@@ -151,7 +152,7 @@ export class Sky {
     f.age = anywhere ? rnd(0, f.life) : 0;
     f.vx = f.vy = 0;
     f.lands = Math.random() < 0.7;
-    f.star = f.z > 0.86;
+    f.star = f.z > 0.95;
     return f;
   }
 
@@ -178,8 +179,8 @@ export class Sky {
     if (g?.open) {
       if (h.fresh) {
         const far = Math.hypot(h.x - h.px, h.y - h.py);
-        g.sweep(h.x, h.y);
-        if (far > 4) this.throwUp(h.x, h.y, Math.min(4, Math.ceil(far / 14)), h.vx * 0.22, h.vy * 0.22, true);
+        g.draw(h.x, h.y);
+        if (far > 6) this.throwUp(h.x, h.y, Math.min(2, Math.ceil(far / 30)), h.vx * 0.2, h.vy * 0.2, true);
       }
       if (h.press) {
         g.puff(h.x, h.y);
@@ -187,7 +188,7 @@ export class Sky {
       }
       return;
     }
-    g?.letGo();
+    g?.lift();
     if (!h.fresh) return;
     for (const c of near) {
       const a = c.local(h.px, h.py);
@@ -223,7 +224,7 @@ export class Sky {
 
     const scrolled = window.scrollY - this.scroll;
     this.scroll = window.scrollY;
-    const looking = !!desk.ground?.shown && deskView.p < 0.12;
+    const looking = !!desk.ground?.visible && deskView.p < 0.12;
     this.over += ((looking ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 4));
 
     hand.vx += ((hand.fresh ? (hand.x - hand.px) / dt : 0) - hand.vx) * 0.3;
@@ -286,7 +287,6 @@ export class Sky {
 
       const k = f.age / f.life;
       if (this.over > 0.5 && k >= 1) {
-        desk.ground?.land(f.x, f.y);
         f.life = -1;
         continue;
       }
@@ -315,7 +315,7 @@ export class Sky {
       }
       if (f.y < -90) f.y += h + 90;
 
-      const size = (f.star ? 10 + (f.z - 0.86) * 30 : 3.4 + f.z * 7) * (1 + this.over * (0.75 - Math.min(k, 1) * 1.05));
+      const size = (f.star ? 8 + (f.z - 0.95) * 50 : 3.4 + f.z * 7) * (1 + this.over * (0.35 - Math.min(k, 1) * 0.7));
       const fade = Math.min(1, f.age * 1.6) * (0.62 + f.z * 0.38);
       g.globalAlpha = this.over > 0.05 ? fade * (1 - this.over * Math.max(0, k * 8 - 7)) : fade;
       if (f.star) {
@@ -358,7 +358,7 @@ export class Sky {
         c.settle(lively ? dt : dt * 6, snowing);
         if (c.dirty) c.draw();
       }
-    if (hand.fresh || hand.press || this.beat % 8 === 0) desk.ground?.refresh();
+    if (this.beat % 8 === 0 || hand.fresh || hand.press) desk.ground?.refresh(!!desk.ground.open && (hand.fresh || hand.press));
 
     hand.px = hand.x;
     hand.py = hand.y;

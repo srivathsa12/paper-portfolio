@@ -1,175 +1,168 @@
-// The snow lying on the 3D desk, drawn on its own see-through picture over it.
-// It's only drawn again when the camera moves or the snow changes, and drawing it
-// never makes the desk draw: that's what keeps it light.
+// The powder snow on the 3D desk. It's part of the wood's own material, so the
+// paper, the card, the notebook and the pen lie on top of it with clean edges,
+// and their real shadows and the lamp's real light fall on it.
 //
-// For every pixel: find the spot of wood behind it, look up how deep the snow is
-// there, and light it. What lies on the desk is a second picture (blurred
-// footprints), so the snow banks up against things and lies in their shadow.
+// How thick it lies comes from one grey picture (drifts.ts). Where it's thin it
+// breaks up into single grains instead of ending in an edge.
 
+import * as THREE from "three";
 import { DESK, deskView } from "@/lib/deskView";
-import { drifts, noise } from "./drifts";
+import { drifts } from "./drifts";
 
-const VERTEX = `
-attribute vec2 at;
-varying vec2 vAt;
-void main() { vAt = at; gl_Position = vec4(at, 0.0, 1.0); }`;
-
-const FRAGMENT = `
-precision highp float;
-varying vec2 vAt;
-uniform mat4 uBack;
-uniform sampler2D uSnow;
-uniform sampler2D uGrain;
-uniform sampler2D uThings;
-uniform float uClear;
-uniform float uNight;
-
-vec2 lie(vec2 p) { return (p - vec2(${DESK.x.toFixed(2)}, ${DESK.z.toFixed(2)})) / vec2(${DESK.w.toFixed(2)}, ${DESK.h.toFixed(2)}); }
-float deep(vec2 p) {
-  float lump = texture2D(uGrain, p * 0.3).r - 0.5;
-  float fine = texture2D(uGrain, p * 1.1).r - 0.5;
-  // it creeps a little way over the edge of things, unevenly
-  float thing = smoothstep(0.6, 0.94, texture2D(uThings, lie(p)).r + lump * 0.55 + fine * 0.2);
-  return texture2D(uSnow, lie(p)).r - uClear - thing * 1.1 + lump * 0.24 + fine * 0.07;
-}
-void main() {
-  vec4 a = uBack * vec4(vAt, -1.0, 1.0);
-  vec4 b = uBack * vec4(vAt, 1.0, 1.0);
-  a.xyz /= a.w;
-  b.xyz /= b.w;
-  float t = a.y / (a.y - b.y);
-  vec2 p = mix(a.xz, b.xz, t);
-  float h = deep(p);
-  float cover = smoothstep(0.43, 0.475, h);
-  // the shadow it throws on what's beside it, away from the lamp
-  float foot = smoothstep(0.4, 0.52, deep(p - vec2(0.045, -0.018))) * 0.6 + smoothstep(0.4, 0.52, deep(p - vec2(0.09, -0.036))) * 0.4;
-  foot *= 1.0 - 0.8 * smoothstep(0.4, 0.7, texture2D(uThings, lie(p)).r); // hardly any on the things themselves
-  const float d = 0.045;
-  vec2 slope = vec2(deep(p - vec2(d, 0.0)) - deep(p + vec2(d, 0.0)), deep(p - vec2(0.0, d)) - deep(p + vec2(0.0, d)));
-  float bank = smoothstep(0.43, 0.66, h);
-  vec3 up = normalize(vec3(slope.x * mix(6.0, 2.1, bank), 1.0, slope.y * mix(6.0, 2.1, bank)));
-  float sun = clamp(dot(up, normalize(vec3(-0.75, 0.8, 0.12))), 0.0, 1.0) / 0.73;
-  // blue in the shade, warm where the lamp or the window reaches
-  vec3 shade = mix(vec3(0.60, 0.69, 0.87), vec3(0.33, 0.37, 0.52), uNight);
-  vec3 lit = mix(vec3(0.975, 0.98, 0.995), vec3(0.93, 0.92, 0.93), uNight);
-  vec3 snow = mix(shade, lit, smoothstep(0.3, 1.12, sun));
-  // things on the desk throw their shadow over it, away from the lamp
-  float dark = texture2D(uThings, lie(p - vec2(0.12, -0.05))).r;
-  snow = mix(snow, shade, dark * 0.75);
-  // at night only the lamp's pool is bright, and the far edge (behind the menu) is dark
-  float pool = mix(1.0, 0.2 + 0.8 * smoothstep(4.1, 0.9, length(p - vec2(-0.2, 0.2))), uNight);
-  pool *= 1.0 - uNight * 0.93 * smoothstep(-0.9, -1.55, p.y);
-  snow *= pool;
-  // a few crystals catch the light
-  float glint = fract(sin(dot(floor(p * 90.0), vec2(12.9898, 78.233))) * 43758.5453);
-  snow += step(0.997, glint) * bank * pool * mix(0.1, 0.35, uNight);
-  float alpha = max(cover, foot * mix(0.3, 0.5, uNight) * (1.0 - uClear));
-  gl_FragColor = vec4(mix(vec3(0.05, 0.06, 0.12), snow, cover) * alpha, alpha);
-}`;
-
-// Everything lying on the desk: middle, size, turn and height (see DeskScene).
-const THINGS = [
-  [-0.35, 0.1, 2.1, 2.97, 0, 0.02], // the sheet
-  [-2.28, 0.75, 0.86, 1.31, 0.16, 0.02], // ID card
-  [-2.44, -0.44, 0.1, 1.2, 0.24, 0.01], // its lanyard
-  [2.05, -0.62, 1.05, 1.32, -0.2, 0.1], // notebook
-  [1.62, 0.95, 1.86, 0.13, 0.78, 0.08], // pen
-  [2.45, 1.45, 0.72, 0.72, 0.14, 0.01], // sticky note
-];
-
-function footprints(sheet: { w: number; h: number; turn: number }) {
-  const c = document.createElement("canvas");
-  const k = 512 / DESK.w;
-  c.width = 512;
-  c.height = Math.round(DESK.h * k);
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#000";
-  g.fillRect(0, 0, c.width, c.height);
-  g.filter = `blur(${(0.045 * k).toFixed(1)}px)`;
-  g.fillStyle = "#fff";
-  THINGS.forEach(([x, z, w, h, turn, tall], i) => {
-    if (i === 0) [w, h, turn] = [sheet.w, sheet.h, sheet.turn];
-    // a tall thing covers a bit more of the desk behind it
-    for (const up of [0, tall]) {
-      g.save();
-      g.translate((x + (x * up) / 6.4 - DESK.x) * k, (z + ((z - 3.3) * up) / 6.4 - DESK.z) * k);
-      g.rotate(-turn);
-      g.fillRect((-w / 2) * k, (-h / 2) * k, w * k, h * k);
-      g.restore();
-    }
-  });
-  return c;
+// grains: speckles of a few sizes, in a picture that repeats without a seam.
+// red = the fine grains, green = the soft clumps they gather in
+function grains() {
+  const N = 512;
+  let seed = 5;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const speckle = (soft: number) => {
+    let a = Float32Array.from({ length: N * N }, rand);
+    for (let pass = 0; pass < 2; pass++)
+      for (const step of [1, N]) {
+        const b = new Float32Array(N * N);
+        for (let y = 0; y < N; y++)
+          for (let x = 0; x < N; x++) {
+            let sum = 0;
+            for (let k = -soft; k <= soft; k++) sum += step === 1 ? a[((x + k) & (N - 1)) + y * N] : a[x + ((y + k) & (N - 1)) * N];
+            b[x + y * N] = sum;
+          }
+        a = b;
+      }
+    // spread it evenly from 0 to 1, so "half as thick" really covers half the wood
+    const order = Uint32Array.from(a.keys()).sort((i, j) => a[i] - a[j]);
+    order.forEach((i, rank) => (a[i] = rank / (N * N)));
+    return a;
+  };
+  const fine = speckle(1);
+  const clump = speckle(9);
+  const bytes = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    bytes[i * 4] = fine[i] * 255;
+    bytes[i * 4 + 1] = clump[i] * 255;
+    bytes[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(bytes, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
 }
 
 export class Ground {
-  private gl: WebGLRenderingContext;
   private snow = drifts();
-  private stale = true; // the snow picture has changed since it was last sent
-  private at: Record<string, WebGLUniformLocation | null> = {};
-  private hand: { x: number; z: number } | null = null;
-  shown = false;
+  private map = new THREE.CanvasTexture(this.snow.picture);
+  private uniforms = {
+    uSnow: { value: this.map },
+    uGrain: { value: grains() },
+    uGone: { value: 0 },
+    uNight: { value: 0 },
+  };
+  private touched = 0;
+  private left = 0; // how many times it still has to settle
+  private healed = 0;
+  private stale = false;
+  private shown = false;
 
-  constructor(
-    readonly el: HTMLCanvasElement,
-    sheet: { w: number; h: number; turn: number },
-  ) {
-    const gl = el.getContext("webgl", { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
-    if (!gl) throw new Error("no WebGL");
-    this.gl = gl;
-    const program = gl.createProgram()!;
-    for (const [kind, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const s = gl.createShader(kind)!;
-      gl.shaderSource(s, code);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-      gl.attachShader(program, s);
-    }
-    gl.linkProgram(program);
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(program, "at");
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    for (const u of ["uBack", "uSnow", "uGrain", "uThings", "uClear", "uNight"]) this.at[u] = gl.getUniformLocation(program, u);
+  constructor(private redraw: () => void) {
+    this.map.flipY = false;
+    this.map.generateMipmaps = false;
+    this.map.minFilter = THREE.LinearFilter;
+  }
 
-    const texture = (unit: number, wrap: number) => {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  // teach the wood to be snowed on
+  settleOn(m: THREE.MeshStandardMaterial) {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, this.uniforms);
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vOnDesk;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvOnDesk = (modelMatrix * vec4(position, 1.0)).xz;");
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+varying vec2 vOnDesk;
+uniform sampler2D uSnow;
+uniform sampler2D uGrain;
+uniform float uGone;
+uniform float uNight;
+vec3 powder = vec3(0.0);
+float thick(vec2 p) {
+  return texture2D(uSnow, (p - vec2(${DESK.x.toFixed(2)}, ${DESK.z.toFixed(2)})) / vec2(${DESK.w.toFixed(2)}, ${DESK.h.toFixed(2)})).r;
+}`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+if (uGone < 1.0) {
+  vec2 p = vOnDesk;
+  // when the paper starts to fold, a breath of wind takes it, from left to right
+  float gone = smoothstep(0.0, 1.0, uGone * 2.2 - (p.x + 4.0) / 8.0 * 1.2);
+  float deep = thick(p) * (1.0 - gone);
+  vec2 g1 = texture2D(uGrain, p * 0.66).rg;
+  vec2 g2 = texture2D(uGrain, mat2(0.8, 0.6, -0.6, 0.8) * p * 0.17 + 0.37).rg;
+  // a grain lies here if the snow is thicker than this spot's own number
+  float spot = g1.r * 0.72 + g1.g * 0.1 + g2.g * 0.18;
+  float soft = mix(0.1, 0.24, uNight);
+  float grain = smoothstep(spot - soft, spot + soft, deep * 1.42 - 0.26);
+  // and a thin breath of frost under the grains, so it fades out softly
+  float frost = smoothstep(0.1, 0.8, deep) * mix(0.8, 0.9, uNight);
+  float lies = grain + frost * (1.0 - grain);
+  if (lies > 0.002) {
+    const float d = 0.05;
+    float full = smoothstep(0.55, 0.95, deep);
+    // the light catches the sides of a line drawn in it, and its soft lumps
+    vec2 slope = vec2(thick(p - vec2(d, 0.0)) - thick(p + vec2(d, 0.0)), thick(p - vec2(0.0, d)) - thick(p + vec2(0.0, d))) * 0.55;
+    vec2 e = vec2(0.02, 0.0);
+    slope += vec2(texture2D(uGrain, p * 0.17 - e).g - texture2D(uGrain, p * 0.17 + e).g, texture2D(uGrain, p * 0.17 - e.yx).g - texture2D(uGrain, p * 0.17 + e.yx).g) * 0.3 * full;
+    vec3 up = normalize(vec3(slope.x, 1.0, slope.y));
+    normal = normalize(mix(normal, normalize((viewMatrix * vec4(up, 0.0)).xyz), lies));
+    // thin snow lets a little of the wood through; between the grains it's in shade
+    vec3 white = mix(vec3(0.86, 0.88, 0.92), vec3(0.93, 0.94, 0.96), full) * (0.95 + 0.05 * g1.r);
+    // at night the far side of the desk is out of the lamp's light, behind the menu
+    white *= mix(1.0, mix(0.02, 0.88, pow(smoothstep(-1.5, 0.5, p.y), 1.5)), uNight);
+    // light scatters about inside snow, so it stays bright where wood goes dark
+    powder = white * lies * mix(vec3(0.34, 0.35, 0.37), vec3(0.075, 0.085, 0.125), uNight);
+    diffuseColor.rgb = mix(diffuseColor.rgb, white, lies * mix(0.86, 1.0, full));
+    roughnessFactor = 1.0;
+  }
+}`,
+        );
+      s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\ntotalEmissiveRadiance += powder;");
     };
-    texture(1, gl.REPEAT);
-    const lumps = noise(256, [[8, 0.62], [19, 0.38]]);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 256, 256, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, Uint8Array.from(lumps, (v) => v * 255));
-    texture(2, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, footprints(sheet));
-    texture(0, gl.CLAMP_TO_EDGE); // left active: the one that changes
-    gl.uniform1i(this.at.uSnow, 0);
-    gl.uniform1i(this.at.uGrain, 1);
-    gl.uniform1i(this.at.uThings, 2);
+    m.customProgramCacheKey = () => "powder";
+    m.needsUpdate = true;
   }
 
-  fit() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.el.width = Math.round(this.el.clientWidth * dpr);
-    this.el.height = Math.round(this.el.clientHeight * dpr);
-    this.gl.viewport(0, 0, this.el.width, this.el.height);
-    this.draw();
+  // is the desk on screen?
+  show(on: boolean) {
+    this.shown = on;
   }
 
-  // is there snow on the desk to play with right now?
+  // each time the desk is about to draw
+  update() {
+    const p = deskView.p;
+    this.uniforms.uGone.value = Math.min(1, Math.max(0, (p - 0.008) / 0.07));
+    this.uniforms.uNight.value = deskView.night ? 1 : 0;
+    if (this.stale) this.map.needsUpdate = true;
+    this.stale = false;
+  }
+
+  get visible() {
+    return this.shown;
+  }
+  // is there snow on the desk to draw in right now?
   get open() {
-    return this.shown && deskView.p < 0.06;
+    return this.shown && deskView.p < 0.05;
   }
 
   // the spot on the desk behind a point on the screen
   private spot(x: number, y: number) {
     const m = deskView.back;
-    const nx = (x / this.el.clientWidth) * 2 - 1;
-    const ny = 1 - (y / this.el.clientHeight) * 2;
+    const nx = (x / window.innerWidth) * 2 - 1;
+    const ny = 1 - (y / window.innerHeight) * 2;
     const see = (z: number) => {
       const w = m[3] * nx + m[7] * ny + m[11] * z + m[15];
       return [0, 1, 2].map((i) => (m[i] * nx + m[i + 4] * ny + m[i + 8] * z + m[i + 12]) / w);
@@ -177,47 +170,33 @@ export class Ground {
     const a = see(-1);
     const b = see(1);
     const t = a[1] / (a[1] - b[1]);
-    return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t };
+    return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t] as const;
   }
 
-  sweep(x: number, y: number) {
-    const to = this.spot(x, y);
-    const from = this.hand ?? to;
-    this.hand = to;
-    if (Math.hypot(to.x - from.x, to.z - from.z) < 0.004) return;
-    this.snow.sweep(from.x, from.z, to.x, to.z);
+  draw(x: number, y: number) {
+    this.snow.draw(...this.spot(x, y));
     this.stale = true;
+  }
+  lift() {
+    this.snow.lift();
   }
   puff(x: number, y: number) {
-    const to = this.spot(x, y);
-    this.snow.puff(to.x, to.z);
+    this.snow.puff(...this.spot(x, y));
     this.stale = true;
   }
-  land(x: number, y: number) {
-    const to = this.spot(x, y);
-    this.snow.land(to.x, to.z);
-    this.stale = true;
-  }
-  letGo() {
-    this.hand = null;
-  }
-  // called by the weather, once a frame at most
-  refresh() {
-    if (this.stale && this.shown) this.draw();
-  }
-
-  draw() {
-    const { gl, at } = this;
-    const { p, night, back } = deskView;
-    if (!back[15]) return; // the desk hasn't drawn yet
-    const clear = Math.min(1, Math.max(0, (p - 0.012) / 0.07));
-    this.el.style.visibility = clear < 1 ? "visible" : "hidden";
-    if (clear >= 1) return;
-    if (this.stale) gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, this.snow.picture);
-    this.stale = false;
-    gl.uniformMatrix4fv(at.uBack, false, back);
-    gl.uniform1f(at.uClear, clear * clear * (3 - 2 * clear));
-    gl.uniform1f(at.uNight, night ? 1 : 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // called by the weather. While a hand is at work the desk draws every frame; then
+  // the snow settles back, a few frames a second, and the desk rests again.
+  refresh(busy: boolean) {
+    const now = performance.now();
+    if (busy) {
+      this.touched = now;
+      this.left = 50;
+    } else if (this.left > 0 && now - this.touched > 900 && now - this.healed > 160) {
+      this.snow.heal();
+      this.stale = true;
+      this.healed = now;
+      this.left--;
+    }
+    if (this.stale && this.shown) this.redraw();
   }
 }

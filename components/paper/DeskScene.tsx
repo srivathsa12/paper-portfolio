@@ -11,6 +11,8 @@ import { IdCard, Notebook, PenLink, TipSticky } from "./DeskObjects";
 import { Environment, Lightformer } from "@react-three/drei";
 import type { Daytime } from "@/lib/daytime";
 import { deskView } from "@/lib/deskView";
+import { isWinter } from "@/lib/season";
+import DeskSnow from "@/components/snow/DeskSnow";
 import { takeShadowsDirty } from "@/lib/shadows";
 import { isAwake, onWake, wake } from "@/lib/wake";
 
@@ -119,7 +121,7 @@ function ShadowSync() {
   return null;
 }
 
-// The snow is drawn on its own, over the desk: pass it the camera (see lib/deskView).
+// The falling snow is drawn on its own, over the page: tell it where the camera is.
 function TellTheSnow({ progress, night }: { progress: RefObject<number>; night: boolean }) {
   const [m] = useState(() => new THREE.Matrix4());
   useFrame(({ camera }) => {
@@ -127,7 +129,6 @@ function TellTheSnow({ progress, night }: { progress: RefObject<number>; night: 
     m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert().toArray(deskView.back);
     deskView.p = progress.current ?? 0;
     deskView.night = night;
-    deskView.drawn?.();
   });
   return null;
 }
@@ -215,6 +216,8 @@ export default function DeskScene({
 }) {
   const look = LOOKS[time];
   const [desk] = useState(() => makeDeskTexture(look.desk, look.fleck));
+  const wood = useRef<THREE.MeshStandardMaterial>(null);
+  const [winter] = useState(isWinter);
   const [lampTarget] = useState(() => {
     const o = new THREE.Object3D();
     o.position.set(-0.2, 0, 0.2);
@@ -227,6 +230,7 @@ export default function DeskScene({
       <fog attach="fog" args={[look.sky, 7, 13]} />
       <CameraRig progress={progress} />
       <TellTheSnow progress={progress} night={time === "night"} />
+      {winter ? <DeskSnow wood={wood} /> : null}
 
       {/* soft fill so shadows are never pure black */}
       <hemisphereLight args={[look.fill, "#0d0c10", look.hemi]} />
@@ -256,7 +260,7 @@ export default function DeskScene({
       {/* the desk */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial map={desk} roughness={0.92} metalness={0} />
+        <meshStandardMaterial ref={wood} map={desk} roughness={0.92} metalness={0} />
       </mesh>
 
       {/* soft studio reflections (made here, nothing downloaded): the lamp and a window */}

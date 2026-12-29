@@ -7,9 +7,7 @@
 export const DESK = { x: -7, z: -5.2, w: 14, h: 10.4 };
 
 export const deskView = {
-  live: false, // the desk is on screen
   night: false,
   p: 0, // the fold, 0 to 1
   back: new Float32Array(16), // screen -> scene
-  drawn: null as (() => void) | null, // called each time the desk draws a frame
 };
